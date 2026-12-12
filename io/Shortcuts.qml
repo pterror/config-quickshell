@@ -19,6 +19,13 @@ Singleton {
 	}
 
 	GlobalShortcut {
+		name: "info_osd:hold"
+		description: "show the time/timezones OSD while held"
+		onPressed: Config._.infoOsd.visible = true
+		onReleased: Config._.infoOsd.visible = false
+	}
+
+	GlobalShortcut {
 		name: "widgets:toggle"
 		description: "open and close the dashboard widgets overlay"
 		onPressed: Config._.widgets.visible = !Config._.widgets.visible

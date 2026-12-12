@@ -395,6 +395,10 @@ Singleton {
 				property bool visible: false
 			}
 
+			property JsonObject infoOsd: JsonObject {
+				property bool visible: false
+			}
+
 			property JsonObject widgets: JsonObject {
 				property string mode: "overlay" // "overlay" or "background"
 				property bool visible: false
