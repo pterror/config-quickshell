@@ -298,10 +298,14 @@ ShellRoot {
 					id: bouncingMaskedShaderLoader
 					anchors.fill: parent
 					active: !Config._.reducedMotion
-					sourceComponent: BouncingMaskedShader {
-						visible: Screen.name === Config.screens.primary.name
-						id: bouncingMaskedShader
-						moving: !bouncingMaskedShaderMouseArea.containsPress
+					sourceComponent: Item {
+						anchors.fill: parent
+
+						BouncingMaskedShader {
+							visible: Screen.name === Config.screens.primary.name
+							id: bouncingMaskedShader
+							moving: !bouncingMaskedShaderMouseArea.containsPress
+						}
 
 						MouseArea {
 							id: bouncingMaskedShaderMouseArea
