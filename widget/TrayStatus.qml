@@ -20,9 +20,24 @@ RowLayout {
 			required property var modelData
 			source: modelData.icon
 			size: Config._.style.trayStatus.iconSize
-			onClicked: {
+			mouseArea.acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+
+			function toggleMenu() {
+				if (!modelData.hasMenu) return
 				if (!menuLoader.active) menuLoader.loading = true
 				else menuLoader.active = false
+			}
+
+			// StatusNotifierItem click semantics: primary activates unless the item
+			// is menu-only, middle is secondary activation, right opens the menu.
+			Connections {
+				target: icon.mouseArea
+				function onClicked(mouse) {
+					if (mouse.button === Qt.RightButton) icon.toggleMenu()
+					else if (mouse.button === Qt.MiddleButton) icon.modelData.secondaryActivate()
+					else if (icon.modelData.onlyMenu) icon.toggleMenu()
+					else icon.modelData.activate()
+				}
 			}
 
 			LazyLoader {
