@@ -1,6 +1,6 @@
 /Config.qml
 /shell.qml
-/timezonesToDisplay.json
+/timezonesToDisplay*.json
 /config.json
 /models3d/
 .direnv
