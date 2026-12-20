@@ -9,9 +9,10 @@ import qs
 // recent calculations, click one to recall its expression.
 DashboardWidget {
 	id: root
-	resizable: true
 	implicitWidth: 260
-	implicitHeight: 332
+	minimumContentWidth: implicitWidth
+	minimumContentHeight: preferredContentHeight
+	preferredContentHeight: 332
 
 	property string expression: ""
 	property string resultText: ""

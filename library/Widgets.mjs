@@ -7,10 +7,10 @@ function rectsOverlap(a, b, gap = 16) {
 	)
 }
 
-function findOpenPosition(config, widgetType, desiredX, desiredY, width, height) {
+function findOpenPosition(config, screen, desiredX, desiredY, width, height, reservedArea) {
 	const instances = config._widgetInstancesArray()
 	const placed = instances.map((instance, index) => config.widgetGeometry(instance, index, instances))
-	const screen = config.screens.primary
+	if (reservedArea?.width > 0 && reservedArea?.height > 0) placed.push(reservedArea)
 	const margin = 16
 	const step = 32
 	const maxX = Math.max(margin, (screen?.width ?? 1920) - width - margin)
@@ -40,31 +40,27 @@ export function openWidget(config, widgetType, options = {}) {
 		const existing = config._widgetInstancesArray().find(instance => instance.type === widgetType)
 		if (existing) {
 			config._.widgets.visible = options.visible ?? true
-			config._.widgets.editMode = options.editMode ?? config._.widgets.editMode
 			return existing.id
 		}
 	}
 
 	const fallback = config.widgetDefaultGeometry(widgetType)
 	const width = options.width ?? fallback.width
-	const height = options.height ?? fallback.height
-	const placement = findOpenPosition(config, widgetType, options.x, options.y, width, height)
+	const height = options.height ?? fallback.height + config.widgetHeaderHeight + config.widgetResizeGutterHeight
+	const placement = findOpenPosition(config, options.screen ?? config.screens.primary, options.x, options.y, width, height, options.reservedArea)
 	const initialState = {
 		x: placement.x,
 		y: placement.y,
 	}
 	if (options.width !== undefined) initialState.width = options.width
 	if (options.height !== undefined) initialState.height = options.height
-	const instanceId = config.addWidgetInstance(widgetType, initialState)
+	const instanceId = config.addWidgetInstance(widgetType, initialState, options.visible ?? true)
 	config._.widgets.visible = options.visible ?? true
-	config._.widgets.editMode = options.editMode ?? true
 	return instanceId
 }
 
 export function toggleOverlay(config) {
 	const nextVisible = !config._.widgets.visible
 	config._.widgets.visible = nextVisible
-	if (!nextVisible)
-		config._.widgets.editMode = false
 	config.writeConfig()
 }

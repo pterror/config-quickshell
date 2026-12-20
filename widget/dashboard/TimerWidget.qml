@@ -9,7 +9,9 @@ DashboardWidget {
 	id: root
 	contentMargins: 4
 	implicitWidth: 192
-	implicitHeight: root.running || root.remainingMs > 0 ? 64 : 88
+	minimumContentWidth: implicitWidth
+	minimumContentHeight: preferredContentHeight
+	preferredContentHeight: root.running || root.remainingMs > 0 ? 64 : 88
 
 	property int inputHours: 0
 	property int inputMinutes: 5

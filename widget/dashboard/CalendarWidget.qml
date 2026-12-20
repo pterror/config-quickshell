@@ -9,7 +9,7 @@ import qs
 DashboardWidget {
 	id: root
 	implicitWidth: 260
-	implicitHeight: 260
+	preferredContentHeight: 260
 
 	// first-of-month anchor for the currently viewed month
 	property date viewDate: new Date(Time.time.getFullYear(), Time.time.getMonth(), 1)

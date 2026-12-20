@@ -17,7 +17,17 @@ ShellRoot {
 	WorkspacesOverview { extraGrabWindows: [statBar, mediaBar] }
 	SystemdWLogout {}
 	InfoOsd {}
-	WidgetOverlay { extraGrabWindows: [statBar, mediaBar] }
+	WidgetOverlay {
+		id: widgetOverlay
+		extraGrabWindows: [statBar, mediaBar]
+		presentationActive: Shortcuts.launcherVisible
+		presentationHiddenWidgetTypes: ["LauncherWidget"]
+		onDismissRequested: Shortcuts.launcherVisible = false
+
+		presentationComponent: LauncherPanel {
+			onDismissed: widgetOverlay.dismissRequested()
+		}
+	}
 
 	Cava { id: cava; count: 48 }
 

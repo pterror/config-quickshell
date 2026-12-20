@@ -18,3 +18,39 @@ else if bsd `netcat` is installed:
 ```ini
 bind = $mainMod, Tab, exec, echo "workspaces_overview:toggle" | nc -w 0 -U /run/user/1000/quickshell.sock
 ```
+
+### launcher
+
+Open search and your saved widgets together with **Super+Space** in the pterror Hyprland config. The results panel expands as you type. Hover over a card to reveal its controls. Drag its title bar to move it or its bottom-right corner to resize it. Open **Add widgets** to search the catalog, including media controls, volume controls, and a CPU and memory monitor.
+
+- Simplify whole-number ratios with `1920:1080`, or solve a proportion with `16:9 = 1920:?`. Proportions accept positive whole numbers and decimals. Press Enter on a ratio result to copy it.
+- Convert units with queries like `5'11" in cm`, `32 °F to °C`, or `180° to rad`.
+- Convert currency with uppercase codes, for example `100 USD to AUD`. Frankfurter receives the two currency codes and provides a dated reference rate. The launcher applies the amount locally.
+- Use `weather <city>` for current conditions and today's range, or `location <city>` for the location name and coordinates. Both use [wttr.in](https://wttr.in/). With no city in the query, the launcher uses your saved city or lets wttr.in estimate your location from your public IP.
+- Use `$AAPL` or `stock AAPL` for a quote. Add a [Twelve Data](https://twelvedata.com/) API key in Settings to show the price, change, and timestamp in the launcher. The key is saved in the local `config.json`. Enter on the result opens Yahoo Finance.
+- Type a hostname such as `example.com` and select it to open it over HTTPS. The launcher checks hostname syntax and the suffix against the bundled IANA snapshot. It accepts ASCII labels, including Punycode. A word such as `instagram` can also suggest `instagr.am` after the other results. The launcher lists every one-dot split that has a valid hostname and an IANA-listed suffix.
+- Type a file or folder name in the main search box. File matches join the results after three characters. Launcher Settings controls the search folders, depth, and visibility of hidden entries. Depth 0 searches one level and depth -1 removes the depth cap. Each scan still has a time and entry budget and returns up to 30 matches. The default scope is home’s top level plus Desktop, Documents, and Downloads.
+
+Open **Settings** inside the launcher to switch providers on or off. The city, quote key, and file search options save automatically as you edit them. The provider toggles are also available under `launcher` in `config.json`.
+
+```json
+{
+  "launcher": {
+    "applications": true,
+    "windows": true,
+    "files": true,
+    "calculator": true,
+    "ratios": true,
+    "unitConversions": true,
+    "currencyConversions": true,
+    "stockLinks": true,
+    "domainLinks": true,
+    "domainSuggestions": true,
+    "weather": true
+  }
+}
+```
+
+Refresh `data/iana-tlds.txt` from the [IANA TLD list](https://data.iana.org/TLD/tlds-alpha-by-domain.txt).
+
+To add a provider that returns results from a query, put a `*SearchProvider.qml` file in `io/search/providers/`. Extend `LauncherSearchProvider`, declare its `settingKey` and `settingsLabel`, and implement `search(query)`. The launcher discovers the file and creates its toggle in Settings. Providers are enabled by default unless they set `enabledByDefault: false`.

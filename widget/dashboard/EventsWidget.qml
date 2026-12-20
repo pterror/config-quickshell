@@ -10,9 +10,8 @@ import qs
 // soonest-first; past events are visually dimmed with a one-click "done" to clear them.
 DashboardWidget {
 	id: root
-	resizable: true
 	implicitWidth: 280
-	implicitHeight: 280
+	preferredContentHeight: 280
 
 	property string newTitle: ""
 	property string newWhenText: ""

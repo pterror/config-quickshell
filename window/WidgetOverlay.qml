@@ -1,6 +1,9 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import QtQuick
+import QtQuick.Controls as QQC
+import QtQuick.Layouts
 import qs.io
 import qs.component
 import qs
@@ -11,10 +14,34 @@ import qs
 Item {
 	id: root
 	property list<var> extraGrabWindows: []
+	property Component presentationComponent
+	property bool presentationActive: false
+	property list<string> presentationHiddenWidgetTypes: []
+	signal dismissRequested()
+
+	property ShellScreen openingScreen: null
 	readonly property bool isBackground: Config._.widgets.mode === "background"
-	property bool shouldShow: isBackground || Config._.widgets.visible || Config._.widgets.editMode
+	readonly property bool widgetsVisible: isBackground || Config._.widgets.visible
+	readonly property var widgetScreens: Config._.widgetsAcrossAllScreens
+		? Array.from(Quickshell.screens) : [Config.screens.primary].filter(Boolean)
+	readonly property ShellScreen presentationScreen: presentationActive
+		? openingScreen ?? Compositor.focusedScreen ?? Config.screens.primary : null
 
 	visible: false
+
+	onPresentationActiveChanged: {
+		openingScreen = presentationActive ? Compositor.focusedScreen ?? Config.screens.primary : null
+	}
+
+	Connections {
+		target: Compositor
+		enabled: root.presentationActive
+		function onFocusedWorkspaceChanged() { root.dismissRequested() }
+		function onFocusedScreenChanged() {
+			if (Compositor.focusedScreen && Compositor.focusedScreen !== root.openingScreen)
+				root.dismissRequested()
+		}
+	}
 
 	function managerInstance() {
 		const instances = Config._.widgets.instances ?? []
@@ -25,42 +52,293 @@ Item {
 	}
 
 	Variants {
-		model: Config._.widgetsAcrossAllScreens ? Quickshell.screens : [Config.screens.primary]
+		model: root.presentationScreen && !root.widgetScreens.includes(root.presentationScreen)
+			? root.widgetScreens.concat([root.presentationScreen]) : root.widgetScreens
 
 		Scope {
 			required property var modelData
 
 			PanelWindow {
 				id: window
+				readonly property bool presenting: modelData === root.presentationScreen
+				readonly property var style: Config._.style
+				property bool pickerOpen: false
+
+				function openSettings(widget, anchorItem) {
+					if (settingsPopup.showing && settingsPopup.widget === widget
+						&& settingsPopup.anchor === anchorItem) {
+						settingsPopup.close()
+						return
+					}
+					const position = anchorItem.mapToItem(canvas, 0, 0)
+					settingsPopup.anchorRect = Qt.rect(position.x, position.y, anchorItem.width, anchorItem.height)
+					settingsPopup.anchor = anchorItem
+					settingsPopup.parent = widget
+					settingsPopup.parentOrigin = widget.mapToItem(canvas, 0, 0)
+					settingsPopup.widget = widget
+					// Resolve the loaded form size before positioning the popup at a screen edge.
+					settingsLoader.item?.prepare?.()
+					settingsLoader.item?.ensurePolished()
+					settingsPopup.contentItem.ensurePolished()
+					settingsPopup.open()
+				}
+
+				onPresentingChanged: if (!presenting) {
+					pickerOpen = false
+					settingsPopup?.close()
+				}
+
 				screen: modelData
-				color: "transparent"
+				color: presenting ? style.glass.shadowColor : "transparent"
 				exclusionMode: ExclusionMode.Ignore
 				WlrLayershell.namespace: "shell:widgets"
-				WlrLayershell.layer: root.isBackground ? WlrLayer.Background : WlrLayer.Overlay
-				WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+				WlrLayershell.layer: root.isBackground && !presenting ? WlrLayer.Background : WlrLayer.Overlay
+				WlrLayershell.keyboardFocus: presenting && !Compositor.isHyprland ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 				anchors { top: true; bottom: true; left: true; right: true }
-				visible: root.shouldShow
+				visible: presenting || (root.widgetScreens.includes(modelData)
+					&& (root.presentationActive ? root.isBackground : root.widgetsVisible))
+				mask: presenting ? null : maskRoot
 
-				contentItem.focus: true
+				HyprlandFocusGrab {
+					active: window.presenting && Compositor.isHyprland
+					windows: [window].concat(root.extraGrabWindows)
+					onCleared: if (window.presenting) root.dismissRequested()
+				}
 
-				mask: Region {
+				Region {
 					id: maskRoot
+					Region { item: managerLoader.item }
+					Region { item: addButton.visible ? addButton : null }
+					Region { item: widgetPicker.enabled ? widgetPicker : null }
+					Region { item: settingsPopup.visible ? settingsPopup.background : null }
+					Region { item: settingsPopup.visible ? settingsLoader.item?.dropdownSurface ?? null : null }
+				}
 
-					Region {
-						item: managerLoader.item
+				Item {
+					id: canvas
+					anchors.fill: parent
+					focus: true
+					Keys.onEscapePressed: event => {
+						if (window.pickerOpen) window.pickerOpen = false
+						else if (window.presenting) root.dismissRequested()
+						else event.accepted = false
+					}
+
+					MouseArea {
+						anchors.fill: parent
+						z: -2
+						enabled: window.presenting
+						onClicked: {
+							if (settingsPopup.visible) settingsPopup.close()
+							else if (window.pickerOpen) window.pickerOpen = false
+							else root.dismissRequested()
+						}
+					}
+
+					Loader {
+						id: managerLoader
+						z: 1
+						property var instance: window.visible ? root.managerInstance() : null
+						active: !!instance
+						sourceComponent: instance ? Config.widgetDefinition("WidgetPaletteWidget")?.component ?? null : null
+
+						onLoaded: {
+							const manager = item
+							manager.instanceId = Qt.binding(() => instance?.id ?? "")
+							manager.widgetType = "WidgetPaletteWidget"
+							manager.index = Qt.binding(() => Config._widgetInstancesArray().findIndex(entry => entry.id === manager.instanceId))
+							manager.revealOverlayOnAdd = Qt.binding(() => !window.presenting)
+							manager.excludedWidgetTypes = Qt.binding(() =>
+								window.presenting ? root.presentationHiddenWidgetTypes : [])
+						}
+					}
+
+					Loader {
+						id: presentationLoader
+						z: 2
+						anchors.top: parent.top
+						anchors.topMargin: 16
+						anchors.horizontalCenter: parent.horizontalCenter
+						width: Math.max(0, Math.min(item?.implicitWidth ?? 580, parent.width - 32))
+						height: Math.max(0, Math.min(item?.implicitHeight ?? 0, parent.height - y - 16))
+						active: window.presenting && !!root.presentationComponent
+						sourceComponent: root.presentationComponent
+					}
+
+					HoverItem {
+						id: addButton
+						z: 4
+						visible: window.presenting || (!root.isBackground && root.widgetsVisible)
+						anchors.right: parent.right
+						anchors.bottom: parent.bottom
+						anchors.margins: 16
+						active: window.pickerOpen || activeFocus
+						Accessible.name: pickerLabel.text
+						onClicked: window.pickerOpen = !window.pickerOpen
+
+						Text {
+							id: pickerLabel
+							text: window.pickerOpen ? qsTr("Close widget list") : qsTr("Add widgets")
+						}
+					}
+
+					Loader {
+						id: widgetPicker
+						z: 4
+						anchors.right: addButton.right
+						anchors.bottom: addButton.top
+						anchors.bottomMargin: window.style.panel.margins
+						width: Math.max(0, Math.min(380, canvas.width - 32))
+						height: Math.max(0, Math.min(360, canvas.height - addButton.height - 48))
+						enabled: addButton.visible && window.pickerOpen
+						active: enabled || opacity > 0
+						opacity: enabled ? 1 : 0
+						scale: enabled || Config._.reducedMotion ? 1 : 0.97
+						transformOrigin: Item.BottomRight
+						Behavior on scale {
+							enabled: !Config._.reducedMotion
+							NumberAnimation {
+								duration: window.style.button.animationDuration
+								easing.type: Easing.OutCubic
+							}
+						}
+						Behavior on opacity {
+							enabled: !Config._.reducedMotion
+							NumberAnimation {
+								duration: window.style.button.animationDuration
+								easing.type: Easing.OutCubic
+							}
+						}
+
+						onEnabledChanged: if (enabled) item?.focusSearch()
+						onLoaded: if (enabled) item.focusSearch()
+
+						sourceComponent: Rectangle {
+							function focusSearch() { palette.focusSearch() }
+
+							radius: window.style.panel.radius
+							color: window.style.panel.bg
+							border.color: window.style.panel.outline
+							border.width: window.style.widget.border
+
+							MouseArea { anchors.fill: parent }
+							WidgetPalette {
+								id: palette
+								anchors.fill: parent
+								anchors.margins: window.style.panel.margins
+								revealOverlayOnAdd: false
+								excludedWidgetTypes: window.presenting ? root.presentationHiddenWidgetTypes : []
+								placementScreen: window.screen
+								reservedArea: presentationLoader.active
+									? Qt.rect(presentationLoader.x, presentationLoader.y, presentationLoader.width, presentationLoader.height) : null
+							}
+						}
 					}
 				}
 
-				Loader {
-					id: managerLoader
-					property var instance: root.shouldShow ? root.managerInstance() : null
-					active: !!instance
-					sourceComponent: instance ? Config.widgetDefinition("WidgetPaletteWidget")?.component ?? null : null
+				PanelPopup {
+					id: settingsPopup
+					property bool showing: false
+					property var widget: null
+					property rect anchorRect
+					property point parentOrigin
+					property Item anchor
+					readonly property int gap: window.style.panel.margins
+					readonly property real rightOfWidget: (widget?.x ?? 0) + (widget?.width ?? 0) + gap
+					readonly property real leftOfWidget: (widget?.x ?? 0) - width - gap
+					readonly property bool fitsOnRight: rightOfWidget + width <= canvas.width - gap
+					readonly property bool fitsOnLeft: leftOfWidget >= gap
+					parent: canvas
+					closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutsideParent
+					width: Math.max(0, Math.min(canvas.width - 2 * gap, 360))
+					x: (fitsOnRight ? rightOfWidget : fitsOnLeft ? leftOfWidget
+						: Math.max(gap, Math.min(anchorRect.x + anchorRect.width - width, canvas.width - width - gap))) - parentOrigin.x
+					y: {
+						if (fitsOnRight || fitsOnLeft)
+							return Math.max(gap, Math.min(anchorRect.y, canvas.height - height - gap)) - parentOrigin.y
+						const below = anchorRect.y + anchorRect.height + gap
+						const above = anchorRect.y - height - gap
+						if (below + height <= canvas.height - gap) return below - parentOrigin.y
+						return Math.max(gap, Math.min(above, canvas.height - height - gap)) - parentOrigin.y
+					}
+					padding: gap
+					focus: true
 
-					onLoaded: {
-						item.instanceId = instance.id
-						item.widgetType = instance.type
-						item.index = 0
+					contentItem: ColumnLayout {
+						spacing: window.style.panel.margins
+
+						RowLayout {
+							id: settingsHeader
+							Layout.fillWidth: true
+							spacing: window.style.widget.margins
+
+							Text {
+								Layout.fillWidth: true
+								text: settingsLoader.item?.title
+									?? qsTr("%1 settings").arg(Config.widgetDefinition(settingsPopup.widget?.widgetType ?? "")?.label ?? "")
+								font.bold: true
+								elide: Text.ElideRight
+							}
+
+							HoverIcon {
+								source: Config.iconUrl("flat/close.svg")
+								size: Config.widgetHeaderHeight
+								maxSize: 14
+								Layout.preferredWidth: size
+								Layout.preferredHeight: size
+								toolTip: qsTr("Close settings")
+								Accessible.name: toolTip
+								onClicked: settingsPopup.close()
+							}
+						}
+
+						Flickable {
+							id: settingsScroll
+							Layout.fillWidth: true
+							Layout.preferredHeight: Math.max(0, Math.min(contentHeight,
+								canvas.height - 4 * settingsPopup.gap - settingsHeader.implicitHeight))
+							contentWidth: width
+							contentHeight: settingsLoader.implicitHeight
+							boundsBehavior: Flickable.StopAtBounds
+							clip: true
+
+							QQC.ScrollBar.vertical: QQC.ScrollBar {
+								palette.mid: window.style.primaryFg
+							}
+
+							Loader {
+								id: settingsLoader
+								width: settingsScroll.width
+								active: !!settingsPopup.widget
+								sourceComponent: settingsPopup.widget?.settingsComponent ?? null
+								onLoaded: item.settings = Qt.binding(() => settingsPopup.widget?.settings ?? ({}))
+
+								Connections {
+									target: settingsLoader.item
+									ignoreUnknownSignals: true
+									function onCloseRequested() { settingsPopup.close() }
+								}
+
+								Connections {
+									target: settingsLoader.item
+									function onSettingChanged(key, value) {
+										const widget = settingsPopup.widget
+										if (!widget || widget.settings[key] === value) return
+										Config.updateWidgetInstance(widget.instanceId, {
+											settings: Object.assign({}, widget.settings, { [key]: value }),
+										})
+									}
+								}
+							}
+						}
+					}
+					onAboutToShow: showing = true
+					onAboutToHide: showing = false
+					onClosed: {
+						settingsLoader.item?.dismissed?.()
+						widget = null
+						anchor = null
+						parent = canvas
 					}
 				}
 
@@ -105,21 +383,22 @@ Item {
 				}
 
 				function syncDynamicWidgets() {
-					const instances = (Config._.widgets.instances ?? []).filter(instance => instance.type !== "WidgetPaletteWidget")
+					const instances = Config._widgetInstancesArray()
 					const desiredIds = {}
 
-					if (!root.shouldShow) {
+					if (!window.visible) {
 						clearDynamicWidgets()
 						return
 					}
 
 					for (let i = 0; i < instances.length; ++i) {
 						const instance = instances[i]
+						if (instance.type === "WidgetPaletteWidget") continue
 						desiredIds[instance.id] = true
 
 						const existingItem = widgetItemsById[instance.id]
 						if (existingItem) {
-							existingItem.index = i + (managerLoader.active ? 1 : 0)
+							existingItem.index = i
 							existingItem.widgetType = instance.type
 							window.ensureRegion(instance.id, existingItem)
 							continue
@@ -129,10 +408,10 @@ Item {
 						if (!definition?.component)
 							continue
 
-						const item = definition.component.createObject(window.contentItem, {
+						const item = definition.component.createObject(canvas, {
 							instanceId: instance.id,
 							widgetType: instance.type,
-							index: i + (managerLoader.active ? 1 : 0),
+							index: i,
 						})
 						if (!item)
 							continue
@@ -140,12 +419,17 @@ Item {
 						const nextItems = Object.assign({}, widgetItemsById)
 						nextItems[instance.id] = item
 						widgetItemsById = nextItems
+						item.visible = Qt.binding(() =>
+							!!Config.widgetInstance(item.instanceId)
+							&& (!window.presenting || !root.presentationHiddenWidgetTypes.includes(item.widgetType)))
+						item.settingsRequested.connect(anchorItem => window.openSettings(item, anchorItem))
 						window.ensureRegion(instance.id, item)
 					}
 
 					for (const instanceId of Object.keys(widgetItemsById)) {
 						if (desiredIds[instanceId])
 							continue
+						if (settingsPopup.widget === widgetItemsById[instanceId]) settingsPopup.close()
 						widgetItemsById[instanceId].destroy()
 						const nextItems = Object.assign({}, widgetItemsById)
 						delete nextItems[instanceId]
@@ -169,18 +453,19 @@ Item {
 
 				Connections {
 					target: Config._.widgets
-					function onVisibleChanged() {
-						if (Config._.widgets.visible || Config._.widgets.editMode)
-							return
-						window.clearDynamicWidgets()
-					}
 					function onInstancesChanged() {
 						Qt.callLater(window.syncDynamicWidgets)
 					}
 				}
 
 				Component.onCompleted: syncDynamicWidgets()
-				onVisibleChanged: Qt.callLater(syncDynamicWidgets)
+				onVisibleChanged: {
+					if (!visible) {
+						pickerOpen = false
+						settingsPopup?.close()
+					}
+					Qt.callLater(syncDynamicWidgets)
+				}
 			}
 		}
 	}

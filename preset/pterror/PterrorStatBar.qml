@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import "../../library/Widgets.mjs" as Widgets
 import qs.io
 import qs.component
 import qs.widget
@@ -82,63 +81,6 @@ PanelWindow {
 			anchors.verticalCenter: parent.verticalCenter
 
 			TrayStatus { anchorWindow: root; anchorItem: barRect; extraGrabWindows: [root] }
-
-			HoverItem {
-				onClicked: {
-					if (!visualizerShowcaseLoader.active) visualizerShowcaseLoader.loading = true
-					else visualizerShowcaseLoader.active = false
-				}
-
-				Text {
-					id: visualizerText
-					text: "showcase"
-
-					LazyLoader {
-						id: visualizerShowcaseLoader
-						PopupWindow {
-							id: visualizerPopup
-							anchor.window: root
-							anchor.rect.x: (root.screen.width - visualizerPopup.implicitWidth) / 2
-							anchor.rect.y: (root.screen.height - visualizerPopup.implicitHeight) / 2
-							extraGrabWindows: [root]
-							implicitWidth: Math.min(1600, root.screen.width - 160)
-							implicitHeight: Math.min(1100, root.screen.height - 160)
-							visible: true
-							// Keep the loader's active/loading toggle in sync when
-							// HyprlandFocusGrab closes this popup via an outside click
-							// (see PopupWindow.dismissed doc comment).
-							onDismissed: Qt.callLater(() => visualizerShowcaseLoader.active = false)
-
-							VisualizerShowcaseContent {
-								anchors.fill: parent
-								onCloseRequested: visualizerShowcaseLoader.active = false
-							}
-						}
-					}
-				}
-			}
-
-			HoverItem {
-				active: Config._.widgets.visible
-				onClicked: Widgets.toggleOverlay(Config)
-
-				Text {
-					text: "widgets"
-				}
-			}
-
-			HoverItem {
-				onClicked: Widgets.openWidget(Config, "WidgetPaletteWidget", {
-					editMode: false,
-					reuseExisting: true,
-					x: Math.max(16, root.width - 380 - 24),
-					y: root.height + 16,
-				})
-
-				Text {
-					text: "+"
-				}
-			}
 
 			HoverItem {
 				onClicked: Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible

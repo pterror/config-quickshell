@@ -5,6 +5,8 @@ import qs
 QQC.ComboBox {
 	id: root
 
+	readonly property var theme: Config._.style
+
 	implicitHeight: 38
 	hoverEnabled: true
 
@@ -12,71 +14,82 @@ QQC.ComboBox {
 	font.pointSize: Config._.style.widget.fontSize
 
 	contentItem: Text {
-		leftPadding: 12
+		leftPadding: root.theme.panel.margins
 		rightPadding: 30
 		text: root.displayText
-		color: "#eff7f6"
+		color: root.theme.widget.fg
 		verticalAlignment: Text.AlignVCenter
 		elide: Text.ElideRight
 		font: root.font
 	}
 
 	indicator: Text {
-		x: root.width - width - 12
+		x: root.width - width - root.theme.panel.margins
 		y: root.height / 2 - height / 2
 		text: "▾"
-		color: "#cbe7f0"
+		color: root.theme.widget.fg
 		font: root.font
+		rotation: root.popup.visible ? 180 : 0
+
+		Behavior on rotation {
+			enabled: !Config._.reducedMotion
+			NumberAnimation { duration: root.theme.button.animationDuration; easing.type: Easing.OutCubic }
+		}
 	}
 
 	background: Rectangle {
-		radius: Config._.style.glass.radius
-		color: "#14000000"
-		border.width: 1
-		border.color: root.hovered ? "#50b2f7ef" : "#24ffffff"
+		radius: root.theme.widget.radius
+		color: root.theme.primaryBg
+		border.width: root.theme.widget.border
+		border.color: root.activeFocus || root.hovered
+			? root.theme.glass.borderHover : root.theme.widget.outline
 
-		MouseArea {
-			enabled: false
-			anchors.fill: parent
-			cursorShape: Qt.PointingHandCursor
+		Behavior on border.color {
+			enabled: !Config._.reducedMotion
+			ColorAnimation { duration: root.theme.button.animationDuration }
 		}
 	}
 
-	popup: QQC.Popup {
+	popup: PanelPopup {
 		y: root.height + 4
 		width: root.width
-		padding: 4
+		padding: root.theme.widget.margins
 
 		contentItem: ListView {
 			clip: true
-			implicitHeight: contentHeight
+			implicitHeight: Math.min(root.count * root.implicitHeight, 240)
 			model: root.popup.visible ? root.delegateModel : null
 			currentIndex: root.highlightedIndex
-		}
-
-		background: Rectangle {
-			radius: Config._.style.glass.radius
-			color: "#18131d26"
-			border.width: 1
-			border.color: "#2effffff"
+			boundsBehavior: Flickable.StopAtBounds
+			QQC.ScrollBar.vertical: QQC.ScrollBar {
+				palette.mid: root.theme.primaryFg
+			}
 		}
 	}
 
 	delegate: QQC.ItemDelegate {
 		required property var modelData
 		required property int index
-		width: root.width - 8
+		width: ListView.view?.width ?? root.width
+		height: root.implicitHeight
+		highlighted: root.highlightedIndex === index
 
 		contentItem: Text {
-			text: parent.modelData
-			color: "#eff7f6"
+			text: root.textRole ? parent.modelData[root.textRole] : parent.modelData
+			elide: Text.ElideRight
+			color: root.theme.widget.fg
 			verticalAlignment: Text.AlignVCenter
 			font: root.font
 		}
 
 		background: Rectangle {
-			radius: Config._.style.glass.radius
-			color: parent.highlighted ? "#2a7bdff2" : "transparent"
+			radius: root.theme.widget.radius
+			color: parent.highlighted || parent.hovered ? root.theme.widget.hoverBg : "transparent"
+
+			Behavior on color {
+				enabled: !Config._.reducedMotion
+				ColorAnimation { duration: root.theme.button.animationDuration }
+			}
 		}
 	}
 }

@@ -6,19 +6,29 @@ import qs
 // Stopwatch with millisecond display and lap times.
 DashboardWidget {
 	id: root
-	resizable: true
 	contentMargins: 4
 	implicitWidth: 240
-	readonly property int visibleLapRows: Math.min(root.laps.length, 4)
-	readonly property int preferredHeight: 92 + (visibleLapRows > 0 ? visibleLapRows * 20 + 4 : 0)
-	property int _lastPreferredHeight: preferredHeight
-	implicitHeight: preferredHeight
+	readonly property int lapRowHeight: 20
+	readonly property real controlsHeight: elapsedLabel.implicitHeight + buttons.implicitHeight + content.spacing
+	readonly property int visibleLapRows: Math.min(laps.length, 4)
+	property int lapRowsAtResize: 0
+	extraHeightAfterResize: Math.max(0, lapRowsHeight(visibleLapRows) - lapRowsHeight(lapRowsAtResize))
+	minimumContentWidth: implicitWidth
+	minimumContentHeight: controlsHeight + contentMargins * 2
+		+ (visibleLapRows > 0 ? content.spacing + lapRowHeight : 0)
+	preferredContentHeight: Math.max(92, controlsHeight + contentMargins * 2)
+		+ lapRowsHeight(visibleLapRows)
+	onResizeCommitted: lapRowsAtResize = visibleLapRows
 
 	property real startTime: 0
 	property real accumulatedMs: 0
 	property real elapsedMs: 0
 	property bool running: false
 	property list<var> laps: []
+
+	function lapRowsHeight(rows: int): real {
+		return rows > 0 ? content.spacing + rows * lapRowHeight : 0
+	}
 
 	function start() {
 		startTime = Date.now()
@@ -34,20 +44,13 @@ DashboardWidget {
 		running = false
 		accumulatedMs = 0
 		elapsedMs = 0
+		lapRowsAtResize = 0
 		laps = []
 	}
 
 	function lap() {
 		if (!running) return
 		laps = [elapsedMs].concat(laps)
-	}
-
-	onPreferredHeightChanged: {
-		if (root.height <= _lastPreferredHeight + 1 || root.height < preferredHeight) {
-			root.height = preferredHeight
-			root.savePosition()
-		}
-		_lastPreferredHeight = preferredHeight
 	}
 
 	function formatMs(ms: real): string {
@@ -68,13 +71,11 @@ DashboardWidget {
 
 	ColumnLayout {
 		id: content
-		width: parent.width
-		anchors.top: parent.top
-		anchors.left: parent.left
-		anchors.right: parent.right
+		anchors.fill: parent
 		spacing: 4
 
 		Text {
+			id: elapsedLabel
 			Layout.alignment: Qt.AlignHCenter
 			text: root.formatMs(root.elapsedMs)
 			color: Config._.style.panel.fg
@@ -84,6 +85,7 @@ DashboardWidget {
 		}
 
 		RowLayout {
+			id: buttons
 			Layout.alignment: Qt.AlignHCenter
 			spacing: 4
 
@@ -103,9 +105,16 @@ DashboardWidget {
 			}
 		}
 
+		Item {
+			Layout.fillHeight: true
+			visible: root.laps.length === 0
+		}
+
 		ListView {
 			Layout.fillWidth: true
-			Layout.preferredHeight: root.visibleLapRows * 20
+			Layout.fillHeight: true
+			Layout.minimumHeight: root.lapRowHeight
+			Layout.preferredHeight: root.visibleLapRows * root.lapRowHeight
 			clip: true
 			model: root.laps
 			visible: root.laps.length > 0
@@ -115,6 +124,7 @@ DashboardWidget {
 				required property var modelData
 				required property int index
 				width: ListView.view.width
+				height: root.lapRowHeight
 
 				Text {
 					text: "#" + (lapRow.ListView.view.count - lapRow.index)

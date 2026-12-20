@@ -8,9 +8,8 @@ import qs
 // Sticky notes. Each note is free-form text, persisted as a list to notes.json.
 DashboardWidget {
 	id: root
-	resizable: true
 	implicitWidth: 260
-	implicitHeight: 260
+	preferredContentHeight: 260
 
 	function addNote() {
 		adapter.notes = adapter.notes.concat([{ id: Date.now(), text: "" }])

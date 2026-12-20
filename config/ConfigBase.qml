@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
@@ -11,15 +10,35 @@ import qs.io
 Singleton {
 	id: config
 	property JsonAdapter _: root
+	readonly property var launcher: Object.assign({
+		files: true,
+		fileFolder: "",
+		fileDepth: 12,
+		fileShowHidden: false,
+		currencyConversions: true,
+		stockLinks: true,
+		domainLinks: true,
+		domainSuggestions: true,
+		weather: true,
+		defaultCity: "",
+		stockApiKey: "",
+	}, root.launcher)
 
 	property real _MIN_MS: 60000
 	property real _HOUR_MS: 3600000
 	property real _DAY_MS: 86400000
 	property int _WIDGET_GRID_COLUMNS: 4
 	property int _WIDGET_GRID_SPACING: 16
+	readonly property int widgetHeaderHeight: 28
+	readonly property int widgetResizeGutterHeight: 16
 
 	function writeConfig() {
 		file.writeAdapter()
+	}
+
+	function setLauncherSettings(changes: var) {
+		root.launcher = Object.assign({}, root.launcher, changes)
+		writeConfig()
 	}
 
 	function _widgetInstancesArray() {
@@ -66,16 +85,16 @@ Singleton {
 		const resolvedIndex = index >= 0 ? index : Math.max(0, list.findIndex(candidate => candidate.id === instance.id))
 		const fallback = widgetDefaultGeometry(instance.type)
 		const width = instance.width ?? fallback.width
-		const height = instance.height ?? fallback.height
+		const height = instance.height ?? fallback.height + widgetHeaderHeight + widgetResizeGutterHeight
 		return {
-			x: instance.x ?? _WIDGET_GRID_SPACING + (resolvedIndex % _WIDGET_GRID_COLUMNS) * (width + _WIDGET_GRID_SPACING),
-			y: instance.y ?? _WIDGET_GRID_SPACING + Math.floor(resolvedIndex / _WIDGET_GRID_COLUMNS) * (height + _WIDGET_GRID_SPACING),
+			x: instance.x ?? _WIDGET_GRID_SPACING + (resolvedIndex % _WIDGET_GRID_COLUMNS) * (fallback.width + _WIDGET_GRID_SPACING),
+			y: instance.y ?? _WIDGET_GRID_SPACING + Math.floor(resolvedIndex / _WIDGET_GRID_COLUMNS) * (fallback.height + _WIDGET_GRID_SPACING),
 			width,
 			height,
 		}
 	}
 
-	function addWidgetInstance(widgetType, initialState = {}) {
+	function addWidgetInstance(widgetType, initialState = {}, revealOverlay = true) {
 		const next = _widgetInstancesArray()
 		const instance = Object.assign({
 			id: `${widgetType}:${Date.now()}:${next.length}`,
@@ -83,7 +102,7 @@ Singleton {
 		}, initialState)
 		next.push(instance)
 		root.widgets.instances = next
-		root.widgets.visible = true
+		root.widgets.visible = revealOverlay
 		writeConfig()
 		return instance.id
 	}
@@ -97,35 +116,46 @@ Singleton {
 		writeConfig()
 	}
 
-	function removeWidgetInstance(instanceId) {
-		const next = _widgetInstancesArray().filter(instance => instance.id !== instanceId)
+	function _removeWidgetInstances(matches) {
+		const instances = _widgetInstancesArray()
+		const next = []
+		for (let i = 0; i < instances.length; ++i) {
+			const instance = instances[i]
+			if (matches(instance)) continue
+			if (i === next.length || (instance.x != null && instance.y != null)) {
+				next.push(instance)
+				continue
+			}
+			const { x, y } = widgetGeometry(instance, i, instances)
+			next.push(Object.assign({}, instance, { x, y }))
+		}
+		if (next.length === instances.length) return
 		root.widgets.instances = next
 		writeConfig()
+	}
+
+	function removeWidgetInstance(instanceId) {
+		_removeWidgetInstances(instance => instance.id === instanceId)
 	}
 
 	function removeLastWidgetInstanceOfType(widgetType) {
-		const next = _widgetInstancesArray()
-		for (let i = next.length - 1; i >= 0; --i) {
-			if (next[i].type !== widgetType) continue
-			next.splice(i, 1)
-			root.widgets.instances = next
-			writeConfig()
-			return
-		}
+		const instance = _widgetInstancesArray().reverse().find(instance => instance.type === widgetType)
+		if (instance) removeWidgetInstance(instance.id)
 	}
 
 	function removeAllWidgetInstancesOfType(widgetType) {
-		const next = _widgetInstancesArray().filter(instance => instance.type !== widgetType)
-		root.widgets.instances = next
-		writeConfig()
+		_removeWidgetInstances(instance => instance.type === widgetType)
 	}
 
 	function resetWidgetLayout() {
-		const next = _widgetInstancesArray().map(instance => ({
-			id: instance.id,
-			type: instance.type,
-		}))
-		root.widgets.instances = next
+		root.widgets.instances = _widgetInstancesArray().map(instance => {
+			const next = Object.assign({}, instance)
+			delete next.x
+			delete next.y
+			delete next.width
+			delete next.height
+			return next
+		})
 		writeConfig()
 	}
 
@@ -189,6 +219,27 @@ Singleton {
 			defaultWidth: 240,
 			defaultHeight: 180,
 		},
+		MediaWidget: {
+			label: "Media controls",
+			keywords: "music player playback",
+			component: mediaWidgetComponent,
+			defaultWidth: 256,
+			defaultHeight: 126,
+		},
+		AudioWidget: {
+			label: "Volume controls",
+			keywords: "audio sound microphone speaker mute",
+			component: audioWidgetComponent,
+			defaultWidth: 248,
+			defaultHeight: 144,
+		},
+		SystemMonitorWidget: {
+			label: "System monitor",
+			keywords: "cpu ram memory usage performance",
+			component: systemMonitorWidgetComponent,
+			defaultWidth: 224,
+			defaultHeight: 138,
+		},
 	})
 
 	Component { id: clockDashboardWidgetComponent; ClockDashboardWidget {} }
@@ -200,6 +251,10 @@ Singleton {
 	Component { id: calculatorWidgetComponent; CalculatorWidget {} }
 	Component { id: stopwatchWidgetComponent; StopwatchWidget {} }
 	Component { id: timerWidgetComponent; TimerWidget {} }
+
+	Component { id: mediaWidgetComponent; MediaWidget {} }
+	Component { id: audioWidgetComponent; AudioWidget {} }
+	Component { id: systemMonitorWidgetComponent; SystemMonitorWidget {} }
 
 	property QtObject screens: QtObject {
 		property ShellScreen primary: getScreen(root.screens.primary) ?? Quickshell.screens[0]
@@ -214,17 +269,6 @@ Singleton {
 	}
 
 	property font font: Qt.font({ family: root.font.family })
-
-	Item {
-		ToolTip.toolTip.contentItem: Text {
-			color: root.style.tooltip.fg
-			text: ToolTip.toolTip.text
-		}
-		ToolTip.toolTip.background: Rectangle {
-			color: root.style.tooltip.bg
-			border.color: root.style.tooltip.outline
-		}
-	}
 
 	PwObjectTracker {
 		objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
@@ -315,6 +359,11 @@ Singleton {
 	FileView {
 		id: file
 		path: url("config.json")
+		// Quickshell 0.3.2 can crash if hot reload moves a reused Wayland panel
+		// to the fallback monitor. Load config.json before windows are reused.
+		Component.onCompleted: waitForJob()
+		// Keep a file-change reload from racing a subsequent config edit.
+		blockWrites: true
 		watchChanges: true
 		onFileChanged: reload()
 
@@ -336,7 +385,7 @@ Singleton {
 			property int frameRate: 60
 			property var locale: undefined
 			property var dateLocale: root.locale
-			property string terminal: Quickshell.env("TERM") ?? "gnome-terminal"
+			property string terminal: Quickshell.env("TERMINAL") || "ghostty"
 			property string shell: Quickshell.env("SHELL") ?? "bash"
 
 			property JsonObject screens: JsonObject {
@@ -399,10 +448,11 @@ Singleton {
 				property bool visible: false
 			}
 
+			property var launcher: ({})
+
 			property JsonObject widgets: JsonObject {
 				property string mode: "overlay" // "overlay" or "background"
 				property bool visible: false
-				property bool editMode: false
 				property var instances: []
 			}
 

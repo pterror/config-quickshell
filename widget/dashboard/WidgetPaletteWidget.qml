@@ -4,12 +4,12 @@ import qs
 
 DashboardWidget {
 	id: root
-	draggable: true
-	closable: true
+	property alias revealOverlayOnAdd: palette.revealOverlayOnAdd
+	property alias excludedWidgetTypes: palette.excludedWidgetTypes
 	implicitWidth: 380
 	readonly property real maxHeight: Math.max(220, Math.floor((Screen.height || 900) * 0.6))
 	readonly property real idealHeight: palette.contentHeight + Config._.style.panel.margins * 2
-	implicitHeight: Math.min(maxHeight, idealHeight)
+	preferredContentHeight: Math.min(maxHeight, idealHeight)
 
 	WidgetPalette {
 		id: palette
@@ -18,6 +18,5 @@ DashboardWidget {
 		hostX: root.x
 		hostY: root.y
 		hostWidth: root.width
-		hostHeight: root.height
 	}
 }

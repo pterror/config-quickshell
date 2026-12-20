@@ -6,6 +6,14 @@ import Quickshell.Services.Mpris
 import qs
 
 Singleton {
+	property bool launcherVisible: false
+
+	GlobalShortcut {
+		name: "launcher:toggle"
+		description: "open and close search and widgets"
+		onPressed: launcherVisible = !launcherVisible
+	}
+
 	GlobalShortcut {
 		name: "workspaces_overview:toggle"
 		description: "open and close the workspaces overview"
@@ -27,8 +35,8 @@ Singleton {
 
 	GlobalShortcut {
 		name: "widgets:toggle"
-		description: "open and close the dashboard widgets overlay"
-		onPressed: Config._.widgets.visible = !Config._.widgets.visible
+		description: "open and close search and widgets"
+		onPressed: launcherVisible = !launcherVisible
 	}
 
 	GlobalShortcut {

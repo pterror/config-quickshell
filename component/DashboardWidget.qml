@@ -1,161 +1,266 @@
 import QtQuick
 import QtQuick.Effects
-import QtQuick.Layouts
 import qs
 
 // Base card for a widget hosted in `window/WidgetOverlay.qml`; `widget/dashboard/*.qml`
 // widgets extend this and fill the default slot.
-//
-// `instanceId`/`widgetType` and `index` default to placeholders and are assigned by the overlay's
-// Loader after instantiation — dynamically-discovered `.qml` files can't receive
-// required properties through `Loader.source`.
-Rectangle {
+// The overlay assigns the instance ID, type, and layout index.
+Item {
 	id: root
 
 	property string instanceId: ""
 	property string widgetType: ""
-	property bool resizable: false
-	property bool draggable: false
-	property bool closable: false
+	property real preferredContentHeight: 180
+	property real minimumContentWidth: Math.min(implicitWidth, 160)
+	property real minimumContentHeight: Math.min(preferredContentHeight, 100)
+	property Component settingsComponent
+	property Component headerAction
+	signal settingsButtonClicked()
+	signal settingsRequested(Item anchorItem)
+	signal resizeCommitted()
+	property real extraHeightAfterResize: 0
+	readonly property var settings: _instance?.settings ?? ({})
 	property int contentMargins: Config._.style.panel.margins
 	// fallback grid slot used only until the widget has a persisted/dragged position
 	property int index: 0
 
 	default property alias content: contentArea.data
 
-	readonly property var _instance: Config.widgetInstance(instanceId) ?? ({})
-	readonly property var _savedGeometry: _instance
-	readonly property int _gridColumns: 4
-	readonly property int _gridSpacing: 16
-	readonly property bool editing: Config._.widgets.editMode
-	readonly property bool canDrag: root.editing || root.draggable
-	readonly property bool canClose: root.editing || root.closable
+	readonly property var _instance: Config.widgetInstance(instanceId)
+	readonly property var _fallbackGeometry: Config.widgetGeometry({ type: widgetType }, index)
+	readonly property bool managed: instanceId !== ""
+	readonly property bool manipulating: editBar.pressed || resizeMouseArea.pressed
+	readonly property bool controlsVisible: managed && (cardHover.hovered || activeFocus || manipulating)
+	property real controlsOpacity: controlsVisible ? 1 : 0
+	readonly property real cardChromeHeight: managed
+		? Config.widgetHeaderHeight + Math.max(0, resizeHandle.height - contentMargins) : 0
+	z: manipulating ? 3 : 0
 
-	// Frosted-glass widget card: translucent tint + hairline border + soft drop
-	// shadow (the desktop canvas behind it gives plenty of headroom).
-	radius: Config._.style.panel.radius
-	color: Config._.style.panel.bg
-	border.color: Config._.style.panel.outline
-	border.width: Config._.style.widget.border
-
-	layer.enabled: true
-	layer.effect: MultiEffect {
-		shadowEnabled: true
-		shadowColor: Config._.style.glass.shadowColor
-		shadowBlur: Config._.style.glass.shadowBlur
-		shadowVerticalOffset: Config._.style.glass.shadowVerticalOffset
-		shadowHorizontalOffset: Config._.style.glass.shadowHorizontalOffset
-		blurEnabled: false
+	Behavior on controlsOpacity {
+		enabled: !Config._.reducedMotion
+		NumberAnimation {
+			duration: Config._.style.button.animationDuration
+			easing.type: Easing.OutCubic
+		}
 	}
 
-	implicitWidth: 240
-	implicitHeight: 180
-	width: _savedGeometry?.width ?? implicitWidth
-	height: _savedGeometry?.height ?? implicitHeight
+	visible: instanceId === "" || !!_instance
 
-	x: _savedGeometry?.x ?? _gridSpacing + (index % _gridColumns) * (implicitWidth + _gridSpacing)
-	y: _savedGeometry?.y ?? _gridSpacing + Math.floor(index / _gridColumns) * (implicitHeight + _gridSpacing)
+	implicitWidth: 240
+	implicitHeight: preferredContentHeight + cardChromeHeight
+	width: resizeMouseArea.pendingSize?.width ?? _instance?.width ?? implicitWidth
+	height: resizeMouseArea.pendingSize?.height ?? (_instance?.height != null
+		? Math.max(_instance.height + extraHeightAfterResize, minimumContentHeight + cardChromeHeight) : implicitHeight)
+
+	Behavior on height {
+		enabled: root.managed && !Config._.reducedMotion && !resizeMouseArea.pressed && !resizeMouseArea.pendingSize
+		NumberAnimation { duration: Config._.style.button.animationDuration; easing.type: Easing.OutCubic }
+	}
+
+	x: editBar.pendingPosition?.x ?? _instance?.x ?? _fallbackGeometry.x
+	y: editBar.pendingPosition?.y ?? _instance?.y ?? _fallbackGeometry.y
 
 	function savePosition() {
 		Config.updateWidgetInstance(instanceId, { x: root.x, y: root.y, width: root.width, height: root.height })
 	}
 
-	function hide() {
-		Config.removeWidgetInstance(instanceId)
+	Rectangle {
+		id: cardSurface
+		anchors.fill: parent
+		anchors.topMargin: root.managed ? Config.widgetHeaderHeight : 0
+		radius: Config._.style.panel.radius
+		color: Config._.style.panel.bg
+		border.width: Config._.style.widget.border
+		border.color: root.manipulating ? Config._.style.glass.borderHover : Config._.style.panel.outline
+
+		Behavior on border.color {
+			enabled: !Config._.reducedMotion
+			ColorAnimation { duration: Config._.style.button.animationDuration }
+		}
+
+		layer.enabled: true
+		layer.effect: MultiEffect {
+			shadowEnabled: true
+			shadowColor: Config._.style.glass.shadowColor
+			shadowBlur: Config._.style.glass.shadowBlur
+			shadowVerticalOffset: Config._.style.glass.shadowVerticalOffset
+			shadowHorizontalOffset: Config._.style.glass.shadowHorizontalOffset
+		}
+	}
+
+	MouseArea {
+		anchors.fill: parent
+		// Plain text and empty space on the card still belong to the widget.
+	}
+
+	HoverHandler {
+		id: cardHover
 	}
 
 	Item {
 		id: contentArea
-		anchors.fill: parent
+		anchors.fill: cardSurface
 		anchors.margins: root.contentMargins
+		anchors.bottomMargin: root.managed ? Math.max(root.contentMargins, resizeHandle.height) : root.contentMargins
 		clip: true
 	}
 
-	Timer {
-		id: geometrySaveDebounce
-		interval: 120
-		repeat: false
-		onTriggered: root.savePosition()
-	}
-
 	MouseArea {
-		id: dragMouseArea
-		enabled: root.canDrag
-		anchors.fill: parent
-		z: -1
+		id: editBar
+		visible: root.managed
 		hoverEnabled: true
-		property real startX: 0
-		property real startY: 0
-		cursorShape: pressed ? Qt.ClosedHandCursor : (containsMouse ? Qt.OpenHandCursor : Qt.ArrowCursor)
-		onPressed: event => {
-			startX = event.x
-			startY = event.y
-		}
-		onReleased: root.savePosition()
-		onPositionChanged: event => {
-			if (!pressed)
-				return
-			root.x += event.x - startX
-			root.y += event.y - startY
-			geometrySaveDebounce.restart()
-		}
-	}
+		anchors { left: parent.left; top: parent.top; right: parent.right }
+		height: Config.widgetHeaderHeight - Math.min(6, Config._.style.button.margins)
+		opacity: root.controlsOpacity
+		cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+		property var pendingPosition: null
+		property point pressOffset
 
-	Rectangle {
-		visible: root.canClose
-		implicitWidth: closeLabel.implicitWidth + 10
-		implicitHeight: closeLabel.implicitHeight + 4
-		radius: width / 2
-		anchors.right: parent.right
-		anchors.top: parent.top
-		anchors.margins: 6
-		color: closeMouseArea.containsMouse ? Config._.style.barItem.hoverBg : "transparent"
+		function finishMove() {
+			if (!pendingPosition) return
+			Config.updateWidgetInstance(root.instanceId, { x: root.x, y: root.y })
+			pendingPosition = null
+		}
+
+		onPressed: event => pressOffset = mapToItem(root, event.x, event.y)
+		onPositionChanged: event => {
+			if (!pressed) return
+			const pointer = mapToItem(root.parent, event.x, event.y)
+			pendingPosition = Qt.point(
+				Math.max(0, Math.min(pointer.x - pressOffset.x, root.parent.width - root.width)),
+				Math.max(0, Math.min(pointer.y - pressOffset.y, root.parent.height - root.height))
+			)
+		}
+		onReleased: finishMove()
+		onCanceled: finishMove()
+
+		Rectangle {
+			anchors.fill: parent
+			radius: Config._.style.button.radius
+			color: Config._.style.panel.bg
+			border.color: Config._.style.panel.outline
+			border.width: Config._.style.widget.border
+		}
 
 		Text {
-			id: closeLabel
-			anchors.centerIn: parent
-			text: "×"
+			anchors.left: parent.left
+			anchors.leftMargin: 8
+			anchors.right: actions.left
+			anchors.verticalCenter: parent.verticalCenter
+			text: Config.widgetDefinition(root.widgetType)?.label ?? root.widgetType
 			color: Config._.style.panel.fg
-			font.bold: true
-			font.pointSize: Config._.style.widget.fontSize + 1
+			font.family: Config._.font.family
+			font.pointSize: Config._.style.widget.fontSize
+			elide: Text.ElideRight
 		}
 
-		MouseArea {
-			id: closeMouseArea
-			enabled: root.canClose
-			anchors.fill: parent
-			hoverEnabled: true
-			cursorShape: Qt.PointingHandCursor
-			onClicked: root.hide()
+		Row {
+			id: actions
+			anchors.right: parent.right
+			anchors.rightMargin: 4
+			anchors.verticalCenter: parent.verticalCenter
+			spacing: 2
+
+			Loader {
+				active: !!root.headerAction
+				visible: active
+				width: active ? editBar.height : 0
+				height: editBar.height
+				sourceComponent: root.headerAction
+			}
+
+			Item {
+				id: settingsAnchor
+				visible: !!root.settingsComponent
+				width: editBar.height
+				height: editBar.height
+
+				HoverIcon {
+					anchors.fill: parent
+					source: Config.iconUrl("flat/settings.svg")
+					size: settingsAnchor.width
+					maxSize: 16
+					toolTip: qsTr("Widget settings")
+					Accessible.name: toolTip
+					onClicked: {
+						root.settingsButtonClicked()
+						root.settingsRequested(settingsAnchor)
+					}
+				}
+			}
+
+			HoverIcon {
+				source: Config.iconUrl("flat/close.svg")
+				size: editBar.height
+				maxSize: 14
+				toolTip: qsTr("Remove widget")
+				Accessible.name: toolTip
+				onClicked: Config.removeWidgetInstance(root.instanceId)
+			}
 		}
 	}
 
-	Rectangle {
+	Item {
 		id: resizeHandle
-		visible: root.resizable && root.editing
-		width: 12; height: 12
+		visible: root.managed
+		opacity: root.controlsOpacity
+		width: 18
+		height: Config.widgetResizeGutterHeight
 		anchors.right: parent.right
 		anchors.bottom: parent.bottom
-		anchors.margins: 2
-		radius: 2
-		color: resizeMouseArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.outline
+
+		readonly property color gripColor: resizeMouseArea.containsMouse || resizeMouseArea.pressed
+			? Config._.style.panel.fg : Config._.style.secondaryFg
+
+		Rectangle {
+			width: 10
+			height: 1
+			radius: 0.5
+			x: 3
+			y: 8
+			rotation: -45
+			color: resizeHandle.gripColor
+		}
+
+		Rectangle {
+			width: 5
+			height: 1
+			radius: 0.5
+			x: 8
+			y: 10
+			rotation: -45
+			color: resizeHandle.gripColor
+		}
 
 		MouseArea {
 			id: resizeMouseArea
-			enabled: root.editing
 			anchors.fill: parent
-			anchors.margins: -4
 			hoverEnabled: true
-			cursorShape: root.editing ? Qt.SizeFDiagCursor : Qt.ArrowCursor
-			property real startX: 0
-			property real startY: 0
-			onPressed: event => { startX = event.x; startY = event.y }
-			onPositionChanged: event => {
-				root.width = Math.max(120, root.width + (event.x - startX))
-				root.height = Math.max(80, root.height + (event.y - startY))
-				geometrySaveDebounce.restart()
+			cursorShape: Qt.SizeFDiagCursor
+			property point origin
+			property size initialSize
+			property var pendingSize: null
+
+			function finishResize() {
+				if (!pendingSize) return
+				root.savePosition()
+				root.resizeCommitted()
+				pendingSize = null
 			}
-			onReleased: root.savePosition()
+			onPressed: event => {
+				origin = mapToItem(root.parent, event.x, event.y)
+				initialSize = Qt.size(root.width, root.height)
+			}
+			onPositionChanged: event => {
+				if (!pressed) return
+				const pointer = mapToItem(root.parent, event.x, event.y)
+				pendingSize = Qt.size(
+					Math.max(root.minimumContentWidth, Math.min(initialSize.width + pointer.x - origin.x, root.parent.width - root.x)),
+					Math.max(root.minimumContentHeight + root.cardChromeHeight, Math.min(initialSize.height + pointer.y - origin.y, root.parent.height - root.y))
+				)
+			}
+			onReleased: finishResize()
+			onCanceled: finishResize()
 		}
 	}
 }
