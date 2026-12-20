@@ -21,7 +21,7 @@ bind = $mainMod, Tab, exec, echo "workspaces_overview:toggle" | nc -w 0 -U /run/
 
 ### launcher
 
-Open search and your saved widgets together with **Super+Space** in the pterror Hyprland config. The results panel expands as you type. Hover over a card to reveal its controls. Drag its title bar to move it or its bottom-right corner to resize it. Open **Add widgets** to search the catalog, including media controls, volume controls, and a CPU and memory monitor.
+Open search and your saved widgets together with **Super+Space** in the pterror Hyprland config. The results panel expands as you type. Hover over a card to reveal its controls. Drag its title bar to move it or its bottom-right corner to resize it. Open **Add widgets** to search the catalog, including media controls, volume controls, and a CPU and memory monitor. Use **+** on a clock to add time, date, a zone label, or text. Click a field to select it and see its controls in the editor beside the clock. Drag fields to arrange them. Double-click empty space on a clock to type a label, or click existing text to edit it in place. Enter applies the edit, Shift+Enter adds a line, and Escape cancels. Zone labels can use a city, abbreviation, UTC offset, or custom name. Changes save automatically. Add a clock for each zone you want to see.
 
 - Simplify whole-number ratios with `1920:1080`, or solve a proportion with `16:9 = 1920:?`. Proportions accept positive whole numbers and decimals. Press Enter on a ratio result to copy it.
 - Convert units with queries like `5'11" in cm`, `32 °F to °C`, or `180° to rad`.

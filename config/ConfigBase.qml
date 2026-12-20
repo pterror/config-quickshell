@@ -173,6 +173,7 @@ Singleton {
 		},
 		ClockDashboardWidget: {
 			label: "Clock",
+			keywords: "time world timezone",
 			component: clockDashboardWidgetComponent,
 			defaultWidth: 220,
 			defaultHeight: 120,
