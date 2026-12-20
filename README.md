@@ -29,6 +29,7 @@ Open search and your saved widgets together with **Super+Space** in the pterror 
 - Use `weather <city>` for current conditions and today's range, or `location <city>` for the location name and coordinates. Both use [wttr.in](https://wttr.in/). With no city in the query, the launcher uses your saved city or lets wttr.in estimate your location from your public IP.
 - Use `$AAPL` or `stock AAPL` for a quote. Add a [Twelve Data](https://twelvedata.com/) API key in Settings to show the price, change, and timestamp in the launcher. The key is saved in the local `config.json`. Enter on the result opens Yahoo Finance.
 - Type a hostname such as `example.com` and select it to open it over HTTPS. The launcher checks hostname syntax and the suffix against the bundled IANA snapshot. It accepts ASCII labels, including Punycode. A word such as `instagram` can also suggest `instagr.am` after the other results. The launcher lists every one-dot split that has a valid hostname and an IANA-listed suffix.
+- Search for installed games from Steam, itch.io, Lutris, or Heroic. Use `games` to search every enabled library, or use `steam`, `itch`, `lutris`, or `heroic` to narrow the search. Each manager has its own toggle and local snapshot, which refreshes in the background. Results launch through the matching client.
 - Type a file or folder name in the main search box. File matches join the results after three characters. Launcher Settings controls the search folders, depth, and visibility of hidden entries. Depth 0 searches one level and depth -1 removes the depth cap. Each scan still has a time and entry budget and returns up to 30 matches. The default scope is home’s top level plus Desktop, Documents, and Downloads.
 
 Open **Settings** inside the launcher to switch providers on or off. The city, quote key, and file search options save automatically as you edit them. The provider toggles are also available under `launcher` in `config.json`.
@@ -38,6 +39,8 @@ Open **Settings** inside the launcher to switch providers on or off. The city, q
   "launcher": {
     "applications": true,
     "windows": true,
+    "steamGames": true,
+    "itchGames": true,
     "files": true,
     "calculator": true,
     "ratios": true,
