@@ -142,9 +142,27 @@ PanelWindow {
 
 			HoverItem {
 				onClicked: Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
-				RowRepeater {
-					model: HyprlandWorkspacesModel { count: 9 }
-					sourceComponent: WorkspaceExpandingDot {}
+				Row {
+					id: workspaceRow
+					spacing: 5
+
+					readonly property real expansionScale: {
+						let expansion = 0
+						let budget = 0
+						for (const dot of children) {
+							if (dot.visible && dot.animatedExpansion !== undefined) {
+								expansion += dot.animatedExpansion
+								budget = dot.expandedWidthDelta
+							}
+						}
+						// Share one wide dot's extra width across the in-flight animations.
+						return expansion > 0 ? budget / expansion : 1
+					}
+
+					Repeater {
+						model: HyprlandWorkspacesModel { count: 9 }
+						WorkspaceExpandingDot { expansionScale: workspaceRow.expansionScale }
+					}
 				}
 			}
 		}

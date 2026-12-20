@@ -249,11 +249,10 @@ Singleton {
 	Process {
 		id: hyprClientsProcess
 		command: ["hyprctl", "-j", "clients"]
-		stdout: SplitParser {
-			splitMarker: ""
-			onRead: data => {
+		stdout: StdioCollector {
+			onStreamFinished: {
 				try {
-					root.parseHyprClients(String(data))
+					if (text.trim()) root.parseHyprClients(text)
 				} catch (error) {
 					console.warn("[WindowIndex] failed to parse hyprctl clients:", error)
 				}
@@ -264,15 +263,34 @@ Singleton {
 	Process {
 		id: i3TreeProcess
 		command: [Quickshell.env("SWAYSOCK") ? "swaymsg" : "i3-msg", "-t", "get_tree"]
-		stdout: SplitParser {
-			splitMarker: ""
-			onRead: data => {
+		stdout: StdioCollector {
+			onStreamFinished: {
 				try {
-					root.parseI3Tree(String(data))
+					if (text.trim()) root.parseI3Tree(text)
 				} catch (error) {
 					console.warn("[WindowIndex] failed to parse i3 tree:", error)
 				}
 			}
+		}
+	}
+
+	Connections {
+		target: Compositor.isI3 ? Compositor : null
+
+		function onRawEvent(event) {
+			if (event.type === "window" || event.type === "workspace")
+				i3TreeRefresh.restart()
+		}
+	}
+
+	Timer {
+		id: i3TreeRefresh
+		interval: 50
+		onTriggered: {
+			if (i3TreeProcess.running)
+				restart()
+			else
+				root.refetchClients()
 		}
 	}
 
