@@ -458,7 +458,20 @@ Singleton {
 			}
 
 			property JsonObject crankableImage: JsonObject {
+				property bool enabled: false
+				property bool showCrank: true
 				property real opacity: 0.25
+				property var minimumAngle: null
+				property var maximumAngle: null
+			}
+
+			property JsonObject crankableVideo: JsonObject {
+				property bool enabled: false
+				property string source: ""
+				property bool muted: true
+				property real chargeSecondsPerTurn: 3
+				property real capacitySeconds: 9
+				property string effectsSource: ""
 			}
 
 			property JsonObject bouncingMaskedShader: JsonObject {

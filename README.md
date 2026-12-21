@@ -19,6 +19,24 @@ else if bsd `netcat` is installed:
 bind = $mainMod, Tab, exec, echo "workspaces_overview:toggle" | nc -w 0 -U /run/user/1000/quickshell.sock
 ```
 
+### wallpaper hand crank
+
+Set `crankableImage.enabled` to `true` in `config.json` to use an image from your configured wallpaper folder. Drag the handle near the upper-left corner of each screen in a circle to rotate that screen’s wallpaper continuously. To add a travel stop, set `crankableImage.minimumAngle` or `crankableImage.maximumAngle` in degrees. Omit a limit or set it to `null` for unlimited travel in that direction.
+
+Set `crankableImage.showCrank` to `false` to hide the handle and keep the current angle for the running shell. Set it back to `true` to make more adjustments.
+
+### hand-cranked video
+
+Set `crankableVideo.enabled` to `true` in `config.json` to switch the wallpaper to a muted, looping video. It uses the bundled Among Us clip by default. Set `crankableVideo.source` to a `file:///` URL to use another clip.
+
+Drag the handle near the upper-left corner in either direction. Each full turn adds three seconds of playback, up to nine seconds stored. When the power runs out, the video holds its frame until you turn the crank again.
+
+Adjust `chargeSecondsPerTurn` and `capacitySeconds` under `crankableVideo` to change how quickly the crank charges and how much playback time it can store. Set `muted` to `false` for audio.
+
+Set `crankableVideo.effectsSource` to `preset/pterror/CrankVideoEffects.qml` to try an example that flickers as soon as you move the handle and dims briefly when the remaining power drops below 25%. Both effects get stronger as power drops. Leave `effectsSource` empty for video alone.
+
+Point `effectsSource` to your own QML file to choose and combine effects and triggers. Use a path relative to the Quickshell config directory, an absolute path, or a `file:///` URL. The root `Item` declares `required property QtObject video`. Use `video.power.fraction` or `video.power.remainingSeconds` in any binding. `video.crankMoved(deltaDegrees)` reports signed movement on each drag update. `DimmingPulse` and `BrightnessFlicker` each accept a `strength` binding and a `trigger()` call from any QML handler, including a timer, key handler, or power threshold.
+
 ### launcher
 
 Open search and your saved widgets together with **Super+Space** in the pterror Hyprland config. The results panel expands as you type. Hover over a card to reveal its controls. Drag its title bar to move it or its bottom-right corner to resize it. Open **Add widgets** to search the catalog, including media controls, volume controls, and a CPU and memory monitor. Use **+** on a clock to add time, date, a zone label, or text. Click a field to select it and see its controls in the editor beside the clock. Drag fields to arrange them. Double-click empty space on a clock to type a label, or click existing text to edit it in place. Enter applies the edit, Shift+Enter adds a line, and Escape cancels. Zone labels can use a city, abbreviation, UTC offset, or custom name. Changes save automatically. Add a clock for each zone you want to see.

@@ -106,28 +106,65 @@ ShellRoot {
 				// 	layer.effect: Config.wallpapers.effect
 				// }
 
-				Viewer3D {
+				Loader {
 					anchors.fill: parent
-					BitterMajesty {}
-					clearColor: "#a351a4"
-					cameraX: 0
-					cameraY: 35
-					cameraZ: 105
-					layer.enabled: Config.wallpapers.effect != null
-					layer.effect: Config.wallpapers.effect
+					sourceComponent: {
+						if (Config._.crankableVideo.enabled) return videoWallpaper
+						return Config._.crankableImage.enabled ? crankWallpaper : sceneWallpaper
+					}
+
+					Component {
+						id: sceneWallpaper
+						Viewer3D {
+							anchors.fill: parent
+							BitterMajesty {}
+							clearColor: "#a351a4"
+							cameraX: 0
+							cameraY: 35
+							cameraZ: 105
+							layer.enabled: Config.wallpapers.effect != null
+							layer.effect: Config.wallpapers.effect
+						}
+					}
+
+					Component {
+						id: crankWallpaper
+						CrankableImage {
+							screen: modelData
+							source: wallpaperRandomizer.wallpapers[modelData.name] ?? Config.imageUrl("dark_pixel.png")
+							crankX: 16
+							crankY: 48
+							showCrank: Config._.crankableImage.showCrank
+							minimumAngle: Config._.crankableImage.minimumAngle ?? -Infinity
+							maximumAngle: Config._.crankableImage.maximumAngle ?? Infinity
+							layer.enabled: Config.wallpapers.effect != null
+							layer.effect: Config.wallpapers.effect
+						}
+					}
+
+					Component {
+						id: videoWallpaper
+						CrankableVideo {
+							id: video
+							readonly property var settings: Config._.crankableVideo
+							screen: modelData
+							source: settings.source || Config.videoUrl("stop_posting_about_among_us.mp4")
+							muted: settings.muted
+							chargeSecondsPerTurn: settings.chargeSecondsPerTurn
+							capacitySeconds: settings.capacitySeconds
+
+							Loader {
+								anchors.fill: parent
+								readonly property url effectsUrl: {
+									const path = video.settings.effectsSource
+									if (!path) return ""
+									return path.startsWith("file:") || path.startsWith("/") ? Qt.resolvedUrl(path) : Config.url(path)
+								}
+								onEffectsUrlChanged: setSource(effectsUrl, { video: video })
+							}
+						}
+					}
 				}
-
-				// CrankableImage {
-				// 	screen: modelData
-				// 	source: wallpaperRandomizer.wallpapers[modelData.name] ?? Config.imageUrl("dark_pixel.png")
-				// 	layer.enabled: Config.wallpapers.effect != null
-				// 	layer.effect: Config.wallpapers.effect
-				// }
-
-				// VideoPlayer {
-				// 	anchors.fill: parent
-				// 	source: wallpaperRandomizer.wallpapers[modelData.name] ?? Config.imageUrl("dark_pixel.png")
-				// }
 
 				// ShaderView {}
 
