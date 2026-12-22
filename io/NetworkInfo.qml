@@ -14,8 +14,10 @@ Singleton {
 	property real download: 0
 	property real uploadSec: 0
 	property real downloadSec: 0
-	property string uploadSecText: Units.bytesToHumanReadable(uploadSec)
-	property string downloadSecText: Units.bytesToHumanReadable(downloadSec)
+	readonly property var uploadRate: Units.byteDisplayParts(uploadSec)
+	readonly property var downloadRate: Units.byteDisplayParts(downloadSec)
+	property string uploadSecText: uploadRate.amount + uploadRate.suffix
+	property string downloadSecText: downloadRate.amount + downloadRate.suffix
 
 	function sampleInterface(text) {
 		if (!text || !interface_)

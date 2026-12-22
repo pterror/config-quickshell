@@ -25,6 +25,57 @@ PanelWindow {
 		}
 	}
 
+	component NetworkRate: RowLayout {
+		id: rate
+		required property bool uploading
+		required property var reading
+		required property color foreground
+		required property string description
+		required property int valueWidth
+		required property int unitWidth
+		readonly property alias font: value.font
+		readonly property string unit: reading.suffix ? reading.suffix + "iB/s" : "B/s"
+
+		spacing: Math.ceil(Config._.style.button.margins / 2)
+
+		Image {
+			Layout.preferredWidth: 16
+			Layout.preferredHeight: 16
+			opacity: Config._.iconOpacity
+			sourceSize: Qt.size(16, 16)
+			rotation: !rate.uploading && rate.reading.level > 0 ? 180 : 0
+			source: Config.iconUrl("flat/" + (rate.reading.level === 0
+				? (rate.uploading ? "upload.svg" : "download.svg")
+				: rate.reading.level === 1 ? "rate_chevron.svg"
+				: rate.reading.level === 2 ? "rate_double_chevron.svg"
+				: "rate_triple_chevron.svg"))
+		}
+
+		Text {
+			id: value
+			Layout.preferredWidth: rate.valueWidth
+			horizontalAlignment: Text.AlignRight
+			elide: Text.ElideLeft
+			color: rate.foreground
+			text: rate.reading.amount
+			Accessible.name: rate.description
+		}
+
+		Rectangle {
+			Layout.preferredWidth: rate.unitWidth
+			implicitHeight: unitLabel.implicitHeight + 2
+			radius: Config._.style.rectangle.radius
+			color: Qt.rgba(rate.foreground.r, rate.foreground.g, rate.foreground.b, 0.16)
+
+			Text {
+				id: unitLabel
+				anchors.centerIn: parent
+				color: rate.foreground
+				text: rate.reading.suffix || "B"
+			}
+		}
+	}
+
 	// Frosted-glass bottom bar: translucent tint + hairline border + soft drop
 	// shadow (it floats inset from the screen edges, so unlike the top bar there's
 	// margin headroom for the shadow to render into). No backdrop blur.
@@ -131,10 +182,13 @@ PanelWindow {
 					magnitudeWidth = Math.max(magnitudeWidth, rateMetrics.advanceWidth(String(value)))
 				for (let tenth = 1; tenth < Units.byteDecimalLimit * 10; ++tenth)
 					magnitudeWidth = Math.max(magnitudeWidth, rateMetrics.advanceWidth(String(tenth / 10)))
-				let suffixWidth = 0
+				return Math.ceil(magnitudeWidth)
+			}
+			readonly property int unitWidth: {
+				let width = rateMetrics.advanceWidth("B")
 				for (const suffix of Units.byteSuffixes)
-					suffixWidth = Math.max(suffixWidth, rateMetrics.advanceWidth(suffix))
-				return Math.ceil(magnitudeWidth + suffixWidth)
+					width = Math.max(width, rateMetrics.advanceWidth(suffix))
+				return Math.max(15, Math.ceil(width) + 4)
 			}
 			implicitHeight: parent.height
 			anchors.right: parent.right
@@ -235,21 +289,23 @@ PanelWindow {
 				font: uploadRate.font
 			}
 
-			Text {
+			NetworkRate {
 				id: uploadRate
-				Layout.preferredWidth: rightRow.rateWidth
-				horizontalAlignment: Text.AlignRight
-				elide: Text.ElideLeft
-				color: Config._.style.network.uploadFg
-				text: NetworkInfo.uploadSecText
+				uploading: true
+				valueWidth: rightRow.rateWidth
+				unitWidth: rightRow.unitWidth
+				foreground: Config._.style.network.uploadFg
+				reading: NetworkInfo.uploadRate
+				description: qsTr("Upload rate %1 %2").arg(reading.amount).arg(unit)
 			}
 
-			Text {
-				Layout.preferredWidth: rightRow.rateWidth
-				horizontalAlignment: Text.AlignRight
-				elide: Text.ElideLeft
-				color: Config._.style.network.downloadFg
-				text: NetworkInfo.downloadSecText
+			NetworkRate {
+				uploading: false
+				valueWidth: rightRow.rateWidth
+				unitWidth: rightRow.unitWidth
+				foreground: Config._.style.network.downloadFg
+				reading: NetworkInfo.downloadRate
+				description: qsTr("Download rate %1 %2").arg(reading.amount).arg(unit)
 			}
 		}
 	}
