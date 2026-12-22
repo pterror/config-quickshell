@@ -8,6 +8,8 @@ import "root:/library/Units.mjs" as Units
 
 Singleton {
 	property string interface_: Config.services.network.interface_ || Config._.network.interface_
+	property string sampledInterface: ""
+	property bool haveSample: false
 	property real upload: 0
 	property real download: 0
 	property real uploadSec: 0
@@ -36,12 +38,15 @@ Singleton {
 		onTriggered: {
 			file.reload()
 			const sample = sampleInterface(file.text())
-			if (!sample)
-				return
-			uploadSec = Math.max(0, sample.upload - upload)
-			downloadSec = Math.max(0, sample.download - download)
-			upload = sample.upload
-			download = sample.download
+			const comparable = haveSample && sampledInterface === interface_ && sample !== null
+			uploadSec = comparable ? Math.max(0, sample.upload - upload) : 0
+			downloadSec = comparable ? Math.max(0, sample.download - download) : 0
+			haveSample = sample !== null
+			sampledInterface = interface_
+			if (sample) {
+				upload = sample.upload
+				download = sample.download
+			}
 		}
 	}
 

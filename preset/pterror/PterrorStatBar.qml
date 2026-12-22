@@ -59,7 +59,15 @@ PanelWindow {
 			anchors.leftMargin: Config._.style.hBar.margins
 			anchors.verticalCenter: parent.verticalCenter
 
+			TextMetrics {
+				id: clockMetrics
+				font: clock.font
+				text: " 88:88:88 88/88"
+			}
+
 			Text {
+				id: clock
+				Layout.preferredWidth: Math.ceil(clockMetrics.advanceWidth)
 				function n(n) { return String(n).padStart(2, "0") }
 				text: " " + n(Time.time.getHours()) + ":" + n(Time.time.getMinutes()) + ":" + n(Time.time.getSeconds()) + " " + n(Time.time.getDate()) + "/" + n(Time.time.getMonth() + 1)
 			}

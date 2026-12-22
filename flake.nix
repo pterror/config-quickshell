@@ -14,6 +14,7 @@
           pkgs.mkShell rec {
             packages = with pkgs; [
 	      qt6Packages.qtshadertools
+	      (python3.withPackages (ps: with ps; [ dbus-python pygobject3 ]))
             ];
           });
     };

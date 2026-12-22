@@ -7,11 +7,14 @@ import Quickshell.Services.Mpris
 import qs.io
 import qs.component
 import qs.widget
+import qs.widget.connectivity
 import qs
+import "root:/library/Units.mjs" as Units
 
 PanelWindow {
 	id: root
 	property list<var> extraGrabWindows: []
+	readonly property var audio: Config.services.audio
 	anchors { left: true; right: true; bottom: true }
 	implicitHeight: 32 // Config._.style.hBar.height
 	color: "transparent"
@@ -46,99 +49,50 @@ PanelWindow {
 		}
 
 		RowLayout {
+			id: systemMeters
 			implicitHeight: parent.height
 			anchors.left: parent.left
 
-			Item {
+			BarMeter {
 				Layout.fillHeight: true
-				implicitWidth: 80
-				Rectangle {
-					anchors.fill: parent
-					anchors.topMargin: 4
-					anchors.bottomMargin: 4
-					radius: Config._.style.rectangle.radius
-					color: "#10e0ffff"
-				}
-				Rectangle {
-					anchors.left: parent.left
-					anchors.top: parent.top
-					anchors.bottom: parent.bottom
-					anchors.topMargin: 4
-					anchors.bottomMargin: 4
-					width: parent.width * Math.min(1, CPUInfo.activeSec / CPUInfo.totalSec)
-					radius: Config._.style.rectangle.radius
-					color: "#20e0ffff"
-					Behavior on width { SmoothedAnimation { duration: 1000; velocity: -1 } }
-				}
-				Text {
-					anchors.centerIn: parent
-					text: (Config._.owo ? "cpuwu " : "cpu ") + Math.floor(100 * CPUInfo.activeSec / CPUInfo.totalSec) + "%"
-				}
+				source: Config.iconUrl("flat/cpu.svg")
+				fraction: CPUInfo.activeSec / CPUInfo.totalSec
+				text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
+				Accessible.name: qsTr("CPU usage %1").arg(text)
 			}
 
-			Item {
+			BarMeter {
 				Layout.fillHeight: true
-				implicitWidth: 80
-				Rectangle {
-					anchors.fill: parent
-					anchors.topMargin: 4
-					anchors.bottomMargin: 4
-					radius: Config._.style.rectangle.radius
-					color: "#10e0ffff"
-				}
-				Rectangle {
-					anchors.left: parent.left
-					anchors.top: parent.top
-					anchors.bottom: parent.bottom
-					anchors.topMargin: 4
-					anchors.bottomMargin: 4
-					width: parent.width * Math.min(1, CPUInfo.iowaitFraction)
-					radius: Config._.style.rectangle.radius
-					color: "#20e0ffff"
-					Behavior on width { SmoothedAnimation { duration: 1000; velocity: -1 } }
-				}
-				Text {
-					anchors.centerIn: parent
-					text: (Config._.owo ? "iowo " : "io ") + Math.floor(100 * CPUInfo.iowaitFraction) + "%"
-				}
+				source: Config.iconUrl("flat/disk_io.svg")
+				fraction: CPUInfo.iowaitFraction
+				text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
+				Accessible.name: qsTr("I/O wait %1").arg(text)
 			}
 
-			Item {
+			BarMeter {
 				Layout.fillHeight: true
-				implicitWidth: 80
-				Rectangle {
-					anchors.fill: parent
-					anchors.topMargin: 4
-					anchors.bottomMargin: 4
-					radius: Config._.style.rectangle.radius
-					color: "#10e0ffff"
-				}
-				Rectangle {
-					anchors.left: parent.left
-					anchors.top: parent.top
-					anchors.bottom: parent.bottom
-					anchors.topMargin: 4
-					anchors.bottomMargin: 4
-					width: parent.width * Math.min(1, MemoryInfo.used / MemoryInfo.total)
-					radius: Config._.style.rectangle.radius
-					color: "#20e0ffff"
-					Behavior on width { SmoothedAnimation { duration: 1000; velocity: -1 } }
-				}
-				Text {
-					anchors.centerIn: parent
-					text: (Config._.owo ? "mlem " : "mem ") + Math.floor(100 * MemoryInfo.used / MemoryInfo.total) + "%"
-				}
+				source: Config.iconUrl("flat/memory.svg")
+				fraction: MemoryInfo.used / MemoryInfo.total
+				text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
+				Accessible.name: qsTr("Memory usage %1").arg(text)
 			}
 		}
 
 		RowLayout {
+			width: Math.max(0, Math.min(implicitWidth, rightRow.x - systemMeters.width - 2 * spacing))
+			x: Math.max(systemMeters.width + spacing, Math.min((parent.width - width) / 2, rightRow.x - width - spacing))
 			implicitHeight: parent.height
-			anchors.centerIn: parent
+			anchors.verticalCenter: parent.verticalCenter
+			clip: true
 
 			RowLayout {
+				Layout.fillWidth: true
+				Layout.minimumWidth: 0
 				Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
 
 				HoverItem {
+					Layout.fillWidth: true
+					Layout.minimumWidth: 0
 					onClicked: {
 						if (!mediaControlsLoader.active) mediaControlsLoader.loading = true;
 						else mediaControlsLoader.active = false;
@@ -146,12 +100,14 @@ PanelWindow {
 
 					Text {
 						id: mediaText
+						width: parent.width
+						elide: Text.ElideRight
 						text: ((Config.mpris.currentPlayer?.metadata["xesam:title"] ?? "") + " - " + (Config.mpris.currentPlayer?.metadata["xesam:artist"].join(", ") ?? "")).normalize("NFKC").toLowerCase()
 						LazyLoader {
 							id: mediaControlsLoader
 							PopupWindow {
 								anchor.window: root
-								anchor.rect.x: mediaText.mapToItem(rootRect, mediaText.implicitWidth / 2, 0).x - mediaControls.width / 2
+								anchor.rect.x: mediaText.mapToItem(rootRect, mediaText.width / 2, 0).x - mediaControls.width / 2
 								anchor.rect.y: -mediaControls.height - Config._.style.popup.gap
 								extraGrabWindows: [root].concat(root.extraGrabWindows)
 								visible: true
@@ -169,117 +125,131 @@ PanelWindow {
 
 		RowLayout {
 			id: rightRow
+			readonly property int rateWidth: {
+				let magnitudeWidth = 0
+				for (let value = 0; value < Units.byteDisplayLimit; ++value)
+					magnitudeWidth = Math.max(magnitudeWidth, rateMetrics.advanceWidth(String(value)))
+				for (let tenth = 1; tenth < Units.byteDecimalLimit * 10; ++tenth)
+					magnitudeWidth = Math.max(magnitudeWidth, rateMetrics.advanceWidth(String(tenth / 10)))
+				let suffixWidth = 0
+				for (const suffix of Units.byteSuffixes)
+					suffixWidth = Math.max(suffixWidth, rateMetrics.advanceWidth(suffix))
+				return Math.ceil(magnitudeWidth + suffixWidth)
+			}
 			implicitHeight: parent.height
 			anchors.right: parent.right
 
 			HoverItem {
+				id: volumeButton
 				Layout.fillHeight: true
-				onClicked: {
-					if (!volumeControlsLoader.active) volumeControlsLoader.loading = true
-					else volumeControlsLoader.active = false
-				}
+				Accessible.name: qsTr("Audio settings")
+				active: volumeControlsLoader.active
+				onClicked: volumeControlsLoader.active = !volumeControlsLoader.active
 
 				RowLayout {
-					id: volumeItem
-					Rectangle {
-						implicitWidth: speakerImage.width
-						implicitHeight: speakerImage.height
-						color: "transparent"
-						Image {
-							id: speakerImage
-							width: 16
-							height: 16
-							anchors.verticalCenter: parent.verticalCenter
-							opacity: Config._.iconOpacity
-							source: Config.services.audio.muted ? Config.iconUrl("flat/speaker_muted.svg") :
-								Config.services.audio.volume < 0.25 ? Config.iconUrl("flat/speaker_volume_very_low.svg") :
-								Config.services.audio.volume < 0.50 ? Config.iconUrl("flat/speaker_volume_low.svg") :
-								Config.services.audio.volume < 0.75 ? Config.iconUrl("flat/speaker_volume_medium.svg") :
-								Config.iconUrl("flat/speaker_volume_high.svg")
-						}
+					height: parent.height
+
+					BarMeter {
+						Layout.fillHeight: true
+						fraction: root.audio.volume
+						text: qsTr("%1%").arg(Math.round(root.audio.volume * 100))
+						source: root.audio.muted ? Config.iconUrl("flat/speaker_muted.svg") :
+							root.audio.volume < 0.25 ? Config.iconUrl("flat/speaker_volume_very_low.svg") :
+							root.audio.volume < 0.50 ? Config.iconUrl("flat/speaker_volume_low.svg") :
+							root.audio.volume < 0.75 ? Config.iconUrl("flat/speaker_volume_medium.svg") :
+							Config.iconUrl("flat/speaker_volume_high.svg")
 					}
 
-					Text {
-						text: Math.round(Config.services.audio.volume * 100) + "%"
-						LazyLoader {
-							id: volumeControlsLoader
-							PopupWindow {
-								extraGrabWindows: [root].concat(root.extraGrabWindows)
-								anchor.window: root
-								anchor.rect.x: volumeItem.mapToItem(rootRect, volumeItem.implicitWidth / 2, 0).x - volumeControls.width / 2
-								anchor.rect.y: -volumeControls.height - Config._.style.popup.gap
-								visible: true
-								// Keep the loader's active/loading toggle in sync when
-								// HyprlandFocusGrab closes this popup via an outside click
-								// (see PopupWindow.dismissed doc comment).
-								onDismissed: Qt.callLater(() => volumeControlsLoader.active = false)
-								VolumeControls { id: volumeControls }
-							}
-						}
+					BarMeter {
+						Layout.fillHeight: true
+						fraction: root.audio.micVolume
+						text: qsTr("%1%").arg(Math.round(root.audio.micVolume * 100))
+						source: root.audio.micMuted ? Config.iconUrl("flat/microphone_muted.svg") : Config.iconUrl("flat/microphone.svg")
 					}
-
-					Rectangle { width: 0 }
-
-					Rectangle {
-						implicitWidth: micImage.width
-						implicitHeight: micImage.height
-						color: "transparent"
-						Image {
-							id: micImage
-							width: 16
-							height: 16
-							anchors.verticalCenter: parent.verticalCenter
-							opacity: Config._.iconOpacity
-							source: Config.services.audio.micMuted ? Config.iconUrl("flat/microphone_muted.svg") : Config.iconUrl("flat/microphone.svg")
-						}
-					}
-
-					Text { id: micVolumeText; text: Math.round(Config.services.audio.micVolume * 100) + "%" }
 				}
 			}
 
-				RowLayout {
-					Rectangle {
-						implicitWidth: wifiImage.width
-					implicitHeight: wifiImage.height
-					color: "transparent"
-						Image {
-							id: wifiImage
-							width: 16
-							height: 16
-							anchors.verticalCenter: parent.verticalCenter
-							opacity: Config._.iconOpacity
-							source: !NetworkManager.connected ? Config.iconUrl("flat/wifi_disconnected.svg") :
-								NetworkManager.strength < 33 ? Config.iconUrl("flat/wifi_low.svg") :
-								NetworkManager.strength < 67 ? Config.iconUrl("flat/wifi_medium.svg") :
-								Config.iconUrl("flat/wifi_high.svg")
-						}
-					}
-				Text { text: NetworkManager.network }
+			LazyLoader {
+				id: volumeControlsLoader
+
+				PopupWindow {
+					anchor.window: root
+					anchor.rect.x: volumeButton.mapToItem(rootRect, volumeButton.width / 2, 0).x - volumeControls.width / 2
+					anchor.rect.y: -volumeControls.height - Config._.style.popup.gap
+					extraGrabWindows: [root].concat(root.extraGrabWindows)
+					visible: true
+					onDismissed: Qt.callLater(() => volumeControlsLoader.active = false)
+
+					VolumeControls { id: volumeControls }
+				}
 			}
 
-			RowLayout {
+			BluetoothStatus {
+				anchorWindow: root
+				anchorItem: rootRect
+				extraGrabWindows: [root].concat(root.extraGrabWindows)
+			}
+
+			HoverItem {
+				id: networkButton
 				Layout.fillHeight: true
-				implicitWidth: 72
+				Accessible.name: qsTr("Network settings")
+				toolTip: NetworkManager.accessPoint?.name || StandaloneWifi.currentName || NetworkManager.network || qsTr("Network settings")
+				toolTipBelow: false
+				active: networkLoader.active
+				onClicked: networkLoader.active = !networkLoader.active
 
-				Text {
-					width: parent.implicitWidth
-					color: Config._.style.network.uploadFg
-					text: NetworkInfo.uploadSecText
-					horizontalAlignment: Text.AlignRight
+				BarMeter {
+					height: parent.height
+					showMeter: NetworkManager.wifiConnected
+					reservePercentage: showMeter
+					fraction: NetworkManager.strength / 100
+					text: showMeter ? qsTr("%1%").arg(NetworkManager.strength) : ""
+					source: NetworkManager.wifiConnected
+						? NetworkManager.strength < 33 ? Config.iconUrl("flat/wifi_low.svg")
+						: NetworkManager.strength < 67 ? Config.iconUrl("flat/wifi_medium.svg")
+						: Config.iconUrl("flat/wifi_high.svg")
+						: NetworkManager.ethernetConnected ? Config.iconUrl("flat/network_wired.svg")
+						: Config.iconUrl("flat/wifi_disconnected.svg")
 				}
 			}
 
-			RowLayout {
-				Layout.fillHeight: true
-				implicitWidth: 72
+			LazyLoader {
+				id: networkLoader
 
-				Text {
-					width: parent.implicitWidth
-					color: Config._.style.network.downloadFg
-					text: NetworkInfo.downloadSecText
-					horizontalAlignment: Text.AlignRight
+				PopupWindow {
+					anchor.window: root
+					anchor.rect.x: Math.max(0, Math.min(root.width - panel.width,
+						networkButton.mapToItem(null, networkButton.width / 2, 0).x - panel.width / 2))
+					anchor.rect.y: -panel.height - Config._.style.popup.gap
+					extraGrabWindows: [root].concat(root.extraGrabWindows)
+					visible: true
+					onDismissed: Qt.callLater(() => networkLoader.active = false)
+
+					NetworkPanel { id: panel; anchors.fill: parent }
 				}
+			}
+
+			FontMetrics {
+				id: rateMetrics
+				font: uploadRate.font
+			}
+
+			Text {
+				id: uploadRate
+				Layout.preferredWidth: rightRow.rateWidth
+				horizontalAlignment: Text.AlignRight
+				elide: Text.ElideLeft
+				color: Config._.style.network.uploadFg
+				text: NetworkInfo.uploadSecText
+			}
+
+			Text {
+				Layout.preferredWidth: rightRow.rateWidth
+				horizontalAlignment: Text.AlignRight
+				elide: Text.ElideLeft
+				color: Config._.style.network.downloadFg
+				text: NetworkInfo.downloadSecText
 			}
 		}
 	}

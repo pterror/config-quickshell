@@ -19,6 +19,14 @@ else if bsd `netcat` is installed:
 bind = $mainMod, Tab, exec, echo "workspaces_overview:toggle" | nc -w 0 -U /run/user/1000/quickshell.sock
 ```
 
+### network and Bluetooth
+
+Click the network icon next to the traffic counters on the Pterror bottom bar. The **Network** tab lists Wi-Fi adapters and access points. It can join open and personal networks and disconnect or forget saved connections. Under NetworkManager, **Profiles** shows saved Wi-Fi, Ethernet, VPN, and WireGuard connections, including profiles outside Wi-Fi range. Profiles and NetworkManager connection details use `nmcli`. Install `nm-connection-editor` for editing profiles and configuring enterprise authentication. The Network tab can create hidden-network and hotspot profiles if Python D-Bus is installed.
+
+NetworkManager uses Quickshell’s networking module, including when NetworkManager uses iwd or wpa_supplicant internally. Standalone iwd and ConnMan use their D-Bus interfaces. Standalone wpa_supplicant uses its local control socket, normally `/run/wpa_supplicant` or the directory specified by `QUICKSHELL_WPA_CTRL_DIR`. The shell user needs access to that socket. Saving profiles requires the supplicant to permit updates. Standalone wpa_supplicant handles Wi-Fi association and uses your system’s existing IP configuration.
+
+Next to audio on the Pterror bottom bar, Bluetooth shows device icons and battery meters for connected Bluetooth devices that report a level. Hover over an icon for the device name. Click the Bluetooth indicator or a device to open BlueZ controls for discovery, pairing, power, connections, and device settings. Install Python 3, dbus-python, and PyGObject in the shell’s environment for in-panel Bluetooth PIN/passkey prompts and standalone iwd or ConnMan. Standalone wpa_supplicant uses Python 3 and `busctl`, with `rfkill` for supported radio toggles. The development shell includes the Python dependencies. An existing BlueZ pairing agent can handle pairing when the in-panel agent is unavailable.
+
 ### wallpaper hand crank
 
 Set `crankableImage.enabled` to `true` in `config.json` to use an image from your configured wallpaper folder. Drag the handle near the upper-left corner of each screen in a circle to rotate that screen’s wallpaper continuously. To add a travel stop, set `crankableImage.minimumAngle` or `crankableImage.maximumAngle` in degrees. Omit a limit or set it to `null` for unlimited travel in that direction.
