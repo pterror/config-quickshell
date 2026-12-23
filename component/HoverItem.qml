@@ -11,11 +11,12 @@ Button {
 	property bool active: false
 	property color activeBg: Config._.style.barItem.hoverBg
 	property color activeHoverBg: activeBg
+	property int contentMargin: Config._.style.barItem.margins
 	property var inner: mouseArea.children[0]
 	id: root
 	flat: true
-	implicitWidth: (inner?.implicitWidth ?? 0) + Config._.style.barItem.margins * 2
-	implicitHeight: (inner?.implicitHeight ?? 0) + Config._.style.barItem.margins * 2
+	implicitWidth: (inner?.implicitWidth ?? 0) + contentMargin * 2
+	implicitHeight: (inner?.implicitHeight ?? 0) + contentMargin * 2
 	display: AbstractButton.TextOnly
 	background: Rectangle {
 		anchors.margins: Config._.style.button.margins
@@ -58,7 +59,7 @@ Button {
 		id: mouseArea
 		hoverEnabled: true
 		anchors.fill: parent
-		anchors.margins: Config._.style.barItem.margins
+		anchors.margins: root.contentMargin
 		cursorShape: Qt.PointingHandCursor
 		onClicked: root.clicked()
 	}

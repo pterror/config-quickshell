@@ -25,53 +25,72 @@ PanelWindow {
 		}
 	}
 
-	component NetworkRate: RowLayout {
+	component NetworkRate: BarMeter {
 		id: rate
 		required property bool uploading
+		required property real bytesPerSecond
 		required property var reading
-		required property color foreground
-		required property string description
-		required property int valueWidth
-		required property int unitWidth
-		readonly property alias font: value.font
+		readonly property int iconTier: Math.min(reading.level, 3)
+		readonly property color directionColor: uploading ? Config._.style.network.uploadFg : Config._.style.network.downloadFg
+		readonly property real baseShade: uploading ? 0.294 : 0.4
+		readonly property color baseFill: Qt.rgba(directionColor.r * baseShade, directionColor.g * baseShade,
+			directionColor.b * baseShade, 107 / 255)
+		readonly property list<color> tierColors: uploading
+			? [baseFill, "#6b136855", "#6b257c95", "#6b5a88e1"]
+			: [baseFill, "#6bab3939", "#6baa6129", "#6ba48530"]
 		readonly property string unit: reading.suffix ? reading.suffix + "iB/s" : "B/s"
 
-		spacing: Math.ceil(Config._.style.button.margins / 2)
-
-		Image {
-			Layout.preferredWidth: 16
-			Layout.preferredHeight: 16
-			opacity: Config._.iconOpacity
-			sourceSize: Qt.size(16, 16)
-			rotation: !rate.uploading && rate.reading.level > 0 ? 180 : 0
-			source: Config.iconUrl("flat/" + (rate.reading.level === 0
-				? (rate.uploading ? "upload.svg" : "download.svg")
-				: rate.reading.level === 1 ? "rate_chevron.svg"
-				: rate.reading.level === 2 ? "rate_double_chevron.svg"
-				: "rate_triple_chevron.svg"))
-		}
-
-		Text {
-			id: value
-			Layout.preferredWidth: rate.valueWidth
-			horizontalAlignment: Text.AlignRight
-			elide: Text.ElideLeft
-			color: rate.foreground
-			text: rate.reading.amount
-			Accessible.name: rate.description
-		}
+		Layout.fillHeight: true
+		showMeter: false
+		reservePercentage: false
+		fraction: bytesPerSecond / (Units.byteDisplayLimit * 1024 ** iconTier)
+		color: Qt.rgba(directionColor.r, directionColor.g, directionColor.b, Math.max(directionColor.a, 0.82))
+		text: reading.amount + " " + (reading.suffix || "B")
+		Accessible.name: uploading ? qsTr("Upload rate %1 %2").arg(reading.amount).arg(unit)
+			: qsTr("Download rate %1 %2").arg(reading.amount).arg(unit)
+		tintIcon: true
+		iconRotation: !uploading && iconTier > 0 ? 180 : 0
+		source: Config.iconUrl("flat/" + (iconTier === 0
+			? (uploading ? "upload.svg" : "download.svg")
+			: iconTier === 1 ? "rate_chevron.svg"
+			: iconTier === 2 ? "rate_double_chevron.svg"
+			: "rate_triple_chevron.svg"))
 
 		Rectangle {
-			Layout.preferredWidth: rate.unitWidth
-			implicitHeight: unitLabel.implicitHeight + 2
+			id: track
+			anchors.fill: parent
+			z: -1
 			radius: Config._.style.rectangle.radius
-			color: Qt.rgba(rate.foreground.r, rate.foreground.g, rate.foreground.b, 0.16)
+			color: "#10e0ffff"
 
-			Text {
-				id: unitLabel
-				anchors.centerIn: parent
-				color: rate.foreground
-				text: rate.reading.suffix || "B"
+			// Clip full-width shapes at the split so narrow fills keep the track's corner profile.
+			Item {
+				id: currentFill
+				anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+				width: track.width * rate.fillFraction
+				clip: true
+
+				Rectangle {
+					width: track.width
+					height: track.height
+					radius: track.radius
+					color: rate.tierColors[rate.iconTier]
+				}
+			}
+
+			Item {
+				id: completedFill
+				anchors { left: currentFill.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+				visible: rate.iconTier > 0
+				clip: true
+
+				Rectangle {
+					x: -completedFill.x
+					width: track.width
+					height: track.height
+					radius: track.radius
+					color: rate.tierColors[Math.max(0, rate.iconTier - 1)]
+				}
 			}
 		}
 	}
@@ -182,13 +201,10 @@ PanelWindow {
 					magnitudeWidth = Math.max(magnitudeWidth, rateMetrics.advanceWidth(String(value)))
 				for (let tenth = 1; tenth < Units.byteDecimalLimit * 10; ++tenth)
 					magnitudeWidth = Math.max(magnitudeWidth, rateMetrics.advanceWidth(String(tenth / 10)))
-				return Math.ceil(magnitudeWidth)
-			}
-			readonly property int unitWidth: {
-				let width = rateMetrics.advanceWidth("B")
+				let unitWidth = 0
 				for (const suffix of Units.byteSuffixes)
-					width = Math.max(width, rateMetrics.advanceWidth(suffix))
-				return Math.max(15, Math.ceil(width) + 4)
+					unitWidth = Math.max(unitWidth, rateMetrics.advanceWidth(" " + (suffix || "B")))
+				return Math.ceil(magnitudeWidth + unitWidth)
 			}
 			implicitHeight: parent.height
 			anchors.right: parent.right
@@ -196,12 +212,14 @@ PanelWindow {
 			HoverItem {
 				id: volumeButton
 				Layout.fillHeight: true
+				contentMargin: 0
+				background: null
 				Accessible.name: qsTr("Audio settings")
 				active: volumeControlsLoader.active
 				onClicked: volumeControlsLoader.active = !volumeControlsLoader.active
 
 				RowLayout {
-					height: parent.height
+					anchors.fill: parent
 
 					BarMeter {
 						Layout.fillHeight: true
@@ -247,6 +265,8 @@ PanelWindow {
 			HoverItem {
 				id: networkButton
 				Layout.fillHeight: true
+				contentMargin: 0
+				background: null
 				Accessible.name: qsTr("Network settings")
 				toolTip: NetworkManager.accessPoint?.name || StandaloneWifi.currentName || NetworkManager.network || qsTr("Network settings")
 				toolTipBelow: false
@@ -254,7 +274,7 @@ PanelWindow {
 				onClicked: networkLoader.active = !networkLoader.active
 
 				BarMeter {
-					height: parent.height
+					anchors.fill: parent
 					showMeter: NetworkManager.wifiConnected
 					reservePercentage: showMeter
 					fraction: NetworkManager.strength / 100
@@ -292,20 +312,16 @@ PanelWindow {
 			NetworkRate {
 				id: uploadRate
 				uploading: true
-				valueWidth: rightRow.rateWidth
-				unitWidth: rightRow.unitWidth
-				foreground: Config._.style.network.uploadFg
+				minimumLabelWidth: rightRow.rateWidth
+				bytesPerSecond: NetworkInfo.uploadSec
 				reading: NetworkInfo.uploadRate
-				description: qsTr("Upload rate %1 %2").arg(reading.amount).arg(unit)
 			}
 
 			NetworkRate {
 				uploading: false
-				valueWidth: rightRow.rateWidth
-				unitWidth: rightRow.unitWidth
-				foreground: Config._.style.network.downloadFg
+				minimumLabelWidth: rightRow.rateWidth
+				bytesPerSecond: NetworkInfo.downloadSec
 				reading: NetworkInfo.downloadRate
-				description: qsTr("Download rate %1 %2").arg(reading.amount).arg(unit)
 			}
 		}
 	}

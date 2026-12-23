@@ -80,6 +80,8 @@ RowLayout {
 					id: device
 					required property BluetoothDevice modelData
 					Layout.fillHeight: true
+					contentMargin: 0
+					background: null
 					active: panelLoader.active
 					readonly property string name: modelData.name || modelData.address
 					readonly property string batteryText: modelData.batteryAvailable
@@ -91,7 +93,7 @@ RowLayout {
 					onClicked: bluetoothButton.clicked()
 
 					BarMeter {
-						height: parent.height
+						anchors.fill: parent
 						source: root.iconForDevice(device.modelData.icon)
 						showMeter: device.modelData.batteryAvailable
 						reservePercentage: showMeter

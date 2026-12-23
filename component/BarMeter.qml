@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.impl as ControlsImpl
 import QtQuick.Layouts
 import qs.component
 import qs
@@ -9,7 +10,12 @@ Item {
 	property bool showMeter: true
 	property bool reservePercentage: true
 	property url source
+	property real iconRotation: 0
+	property bool tintIcon: false
+	property int minimumLabelWidth: 0
+	property alias color: label.color
 	property alias text: label.text
+	readonly property alias font: label.font
 
 	readonly property int horizontalPadding: Math.ceil(Config._.style.button.margins / 2)
 	readonly property int iconSize: source.toString() === "" ? 0 : Config._.style.trayStatus.iconSize
@@ -22,7 +28,7 @@ Item {
 			width = Math.max(width, metrics.advanceWidth(qsTr("%1%").arg(percentage)))
 		return width
 	}
-	readonly property int labelWidth: Math.ceil(Math.max(percentageWidth, metrics.advanceWidth(label.text)))
+	readonly property int labelWidth: Math.ceil(Math.max(minimumLabelWidth, percentageWidth, metrics.advanceWidth(label.text)))
 	implicitWidth: 2 * horizontalPadding + iconSize + labelWidth + (iconSize && labelWidth ? content.spacing : 0)
 	implicitHeight: Math.max(24, content.implicitHeight)
 
@@ -34,10 +40,6 @@ Item {
 	Rectangle {
 		visible: root.showMeter
 		anchors.fill: parent
-		anchors.leftMargin: root.horizontalPadding + root.iconSize + (root.iconSize ? content.spacing : 0)
-		anchors.rightMargin: root.horizontalPadding
-		anchors.topMargin: 4
-		anchors.bottomMargin: 4
 		radius: Config._.style.rectangle.radius
 		color: "#10e0ffff"
 
@@ -65,22 +67,31 @@ Item {
 		}
 		spacing: root.horizontalPadding
 
-		Image {
+		ControlsImpl.ColorImage {
 			visible: root.iconSize > 0
 			Layout.preferredWidth: root.iconSize
 			Layout.preferredHeight: root.iconSize
-			opacity: Config._.iconOpacity
+			opacity: root.tintIcon ? root.color.a : Config._.iconOpacity
+			rotation: root.iconRotation
 			source: root.source
+			color: root.tintIcon ? Qt.rgba(root.color.r, root.color.g, root.color.b, 1) : "transparent"
 		}
 
 		Text {
 			id: label
+			readonly property rect glyphBounds: metrics.tightBoundingRect(text)
 			visible: root.labelWidth > 0
 			Layout.fillWidth: true
 			Layout.minimumWidth: 0
 			horizontalAlignment: Text.AlignHCenter
 			elide: Text.ElideRight
 			textFormat: Text.PlainText
+
+			// The font bounds are relative to the baseline.
+			transform: Translate {
+				y: root.height / 2 - content.y - label.y - label.baselineOffset
+					- (label.glyphBounds.y + label.glyphBounds.height / 2)
+			}
 		}
 	}
 }
