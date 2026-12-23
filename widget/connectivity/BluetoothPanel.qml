@@ -15,6 +15,7 @@ Item {
 	property string message: ""
 	property var scanAdapter: null
 	property var pairingDevice: null
+	property string inputStatus: "checking"
 	readonly property var adapters: Bluetooth.adapters.values
 	readonly property var adapter: adapters.find(item => item.adapterId === selectedAdapter) ?? Bluetooth.defaultAdapter
 	readonly property var devices: (adapter?.devices.values.slice() ?? [])
@@ -34,6 +35,16 @@ Item {
 	}
 	onAdapterChanged: if (scanAdapter && scanAdapter !== adapter) stopDiscovery()
 	Component.onDestruction: stopDiscovery()
+
+	BluetoothInputGuard { id: inputGuard }
+
+	Timer {
+		interval: 2500
+		running: root.active && (root.adapter?.enabled ?? false)
+		repeat: true
+		triggeredOnStart: true
+		onTriggered: root.inputStatus = inputGuard.status()
+	}
 
 	Timer {
 		id: scanTimer
@@ -65,12 +76,21 @@ Item {
 			Text { text: qsTr("Bluetooth"); font.bold: true }
 			Switch {
 				visible: !!root.adapter
+				checkable: false
 				enabled: root.adapter?.state !== BluetoothAdapterState.Blocked
+					&& (!root.adapter?.enabled || root.inputStatus === "ready")
 				Accessible.name: qsTr("Bluetooth")
 				checked: root.adapter?.enabled ?? false
 				onClicked: {
-					if (!checked) root.stopDiscovery()
-					root.adapter.enabled = checked
+					if (!root.adapter.enabled) {
+						root.adapter.enabled = true
+					} else {
+						root.inputStatus = inputGuard.status()
+						if (root.inputStatus === "ready") {
+							root.stopDiscovery()
+							root.adapter.enabled = false
+						}
+					}
 				}
 			}
 			Item { Layout.fillWidth: true }
@@ -103,10 +123,16 @@ Item {
 		Text {
 			Layout.fillWidth: true
 			visible: text !== ""
+			wrapMode: Text.Wrap
 			color: Config._.style.widget.fg
 			text: !root.adapter ? qsTr("No Bluetooth adapter found")
 				: root.adapter.state === BluetoothAdapterState.Blocked ? qsTr("Bluetooth is blocked")
 				: !root.adapter.enabled ? qsTr("Bluetooth is off")
+				: root.inputStatus === "checking" ? qsTr("Checking input devices…")
+				: root.inputStatus === "unavailable" ? qsTr("Could not check input devices. Bluetooth will stay on.")
+				: root.inputStatus === "keyboard+pointer" ? qsTr("Connect a non-Bluetooth keyboard and mouse or touchpad to turn off Bluetooth.")
+				: root.inputStatus === "keyboard" ? qsTr("Connect a non-Bluetooth keyboard to turn off Bluetooth.")
+				: root.inputStatus === "pointer" ? qsTr("Connect a non-Bluetooth mouse or touchpad to turn off Bluetooth.")
 				: root.scanAdapter ? qsTr("Searching for devices…")
 				: root.devices.length === 0 ? qsTr("Scan for nearby devices") : ""
 		}
