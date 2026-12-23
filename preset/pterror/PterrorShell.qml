@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -7,13 +8,18 @@ import qs.component
 import qs.window
 import qs.widget
 import qs
-import qs.models3d
 
 ShellRoot {
 	// reference `Shortcuts` so that it is loaded
 	Component.onCompleted: [Shortcuts]
 
 	WallpaperRandomizer { id: wallpaperRandomizer }
+	FileView {
+		id: localScene
+		path: Quickshell.shellDir + "/models3d/BitterMajesty.qml"
+		blockLoading: true
+		printErrors: false
+	}
 	WorkspacesOverview { extraGrabWindows: [statBar, mediaBar] }
 	SystemdWLogout {}
 	InfoOsd {}
@@ -115,15 +121,20 @@ ShellRoot {
 
 					Component {
 						id: sceneWallpaper
-						Viewer3D {
-							anchors.fill: parent
-							BitterMajesty {}
-							clearColor: "#a351a4"
-							cameraX: 0
-							cameraY: 35
-							cameraZ: 105
-							layer.enabled: Config.wallpapers.effect != null
-							layer.effect: Config.wallpapers.effect
+						Item {
+							Wallpaper {
+								anchors.fill: parent
+								visible: !scene.item?.modelReady
+								source: wallpaperRandomizer.wallpapers[modelData.name] ?? Config.imageUrl("dark_pixel.png")
+								layer.enabled: Config.wallpapers.effect != null
+								layer.effect: Config.wallpapers.effect
+							}
+
+							Loader {
+								id: scene
+								anchors.fill: parent
+								source: localScene.text() ? Qt.resolvedUrl("ModelWallpaper.qml") : ""
+							}
 						}
 					}
 
