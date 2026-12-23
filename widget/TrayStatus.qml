@@ -8,7 +8,7 @@ import qs.component
 RowLayout {
 	id: root
 	Layout.fillHeight: true
-	property PanelWindow anchorWindow: null
+	property QsWindow anchorWindow: null
 	property Item anchorItem: null
 	property list<var> extraGrabWindows: []
 

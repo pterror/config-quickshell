@@ -2,30 +2,36 @@
 
 ## getting started
 
-1. copy `Config.qml.example` to `Config.qml`
-2. copy `shell.qml.example` to `shell.qml`
+Install Quickshell 0.3.2 or newer from your distribution. From a checkout in your graphical session, run:
+
+```sh
+./run
+```
+
+The launcher creates `Config.qml` and `shell.qml` from the examples if they're missing. It uses desktop panels on X11 and on Wayland compositors that advertise layer-shell. Other sessions, and failures to load the desktop preset, open a regular window with search, the system tray, network, Bluetooth, and audio controls. Use `./run --window` to choose the window explicitly or `./run --desktop` to force the desktop panels.
+
+The desktop preset uses Qt Multimedia for its sound and video widgets, and Cava for the audio visualizer. The 3D wallpaper uses Qt Quick 3D and a local `models3d/BitterMajesty.qml` scene when available. A fresh checkout uses your configured wallpaper folder or a bundled background.
 
 ### keybinds (optional)
 
-if `socat` is installed:
+In desktop mode, use your compositor's keybinding configuration to run `qs ipc call desktop toggleLauncher`. Hyprland, Sway, and i3 can also call `qs ipc call desktop toggleWorkspaces`. For example, on Sway:
 
 ```ini
-bind = $mainMod, Tab, exec, echo "workspaces_overview:toggle" | socat - UNIX-CONNECT:/run/user/1000/quickshell.sock
+bindsym $mod+space exec qs ipc call desktop toggleLauncher
+bindsym $mod+Tab exec qs ipc call desktop toggleWorkspaces
 ```
 
-else if bsd `netcat` is installed:
-
-```ini
-bind = $mainMod, Tab, exec, echo "workspaces_overview:toggle" | nc -w 0 -U /run/user/1000/quickshell.sock
-```
+For a checkout outside Quickshell's default config directory, include `--path /path/to/checkout/shell.qml` after `qs ipc`.
 
 ### network and Bluetooth
 
-Click the network icon next to the traffic counters on the Pterror bottom bar. The **Network** tab lists Wi-Fi adapters and access points. It can join open and personal networks and disconnect or forget saved connections. Under NetworkManager, **Profiles** shows saved Wi-Fi, Ethernet, VPN, and WireGuard connections, including profiles outside Wi-Fi range. Profiles and NetworkManager connection details use `nmcli`. Install `nm-connection-editor` for editing profiles and configuring enterprise authentication. The Network tab can create hidden-network and hotspot profiles if Python D-Bus is installed.
+Click the network icon next to the traffic counters on the Pterror bottom bar or open **Network** in window mode. The panel lists Wi-Fi adapters and access points. It can join open and personal networks and disconnect or forget saved connections. Under NetworkManager, **Profiles** shows saved Wi-Fi, Ethernet, VPN, and WireGuard connections, including profiles outside Wi-Fi range. Profiles and NetworkManager connection details use `nmcli`. Install `nm-connection-editor` for editing profiles and configuring enterprise authentication. Hidden-network and hotspot setup requires Python 3 with `dbus-python`.
 
 NetworkManager uses Quickshell’s networking module, including when NetworkManager uses iwd or wpa_supplicant internally. Standalone iwd and ConnMan use their D-Bus interfaces. Standalone wpa_supplicant uses its local control socket, normally `/run/wpa_supplicant` or the directory specified by `QUICKSHELL_WPA_CTRL_DIR`. The shell user needs access to that socket. Saving profiles requires the supplicant to permit updates. Standalone wpa_supplicant handles Wi-Fi association and uses your system’s existing IP configuration.
 
-Next to audio on the Pterror bottom bar, Bluetooth shows device icons and battery meters for connected Bluetooth devices that report a level. Hover over an icon for the device name. Click the Bluetooth indicator or a device to open BlueZ controls for discovery, pairing, power, connections, and device settings. Install Python 3, dbus-python, and PyGObject in the shell’s environment for in-panel Bluetooth PIN/passkey prompts and standalone iwd or ConnMan. Standalone wpa_supplicant uses Python 3 and `busctl`, with `rfkill` for supported radio toggles. The development shell includes the Python dependencies. An existing BlueZ pairing agent can handle pairing when the in-panel agent is unavailable.
+Next to audio on the Pterror bottom bar, Bluetooth shows device icons and battery meters for connected Bluetooth devices that report a level. Hover over an icon for the device name. Click the Bluetooth indicator or a device to open BlueZ controls for discovery, pairing, power, connections, and device settings. These controls are also available from **Bluetooth** in window mode.
+
+For in-panel Bluetooth PIN/passkey prompts and standalone iwd or ConnMan, install Python 3, `dbus-python`, and PyGObject in the environment that launches Quickshell. An existing BlueZ pairing agent can handle pairing when the in-panel agent is unavailable. Standalone wpa_supplicant uses Python 3 and `busctl`, with `rfkill` for supported radio toggles. The development shell includes those Python packages for local development.
 
 ### wallpaper hand crank
 

@@ -1,0 +1,67 @@
+#!/bin/sh
+set -eu
+
+mode=auto
+case ${1:-} in
+    --desktop) mode=desktop; shift ;;
+    --window) mode=window; shift ;;
+    --help)
+        printf 'Usage: %s [--desktop | --window] [Quickshell arguments]\n' "$0"
+        exit 0
+        ;;
+esac
+requested_mode=$mode
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+if command -v qs >/dev/null 2>&1; then
+    qs_bin=qs
+elif command -v quickshell >/dev/null 2>&1; then
+    qs_bin=quickshell
+else
+    printf '%s\n' 'Install Quickshell 0.3.2 or newer and make qs or quickshell available on PATH.' >&2
+    exit 1
+fi
+
+if [ ! -e "$root/Config.qml" ]; then
+    (set -C; cat "$root/Config.qml.example" > "$root/Config.qml")
+fi
+if [ ! -e "$root/shell.qml" ]; then
+    (set -C; cat "$root/shell.qml.example" > "$root/shell.qml")
+fi
+
+if [ "$mode" = auto ]; then
+    case ${QT_QPA_PLATFORM:-} in
+        xcb) mode=desktop ;;
+        offscreen|minimal) mode=window ;;
+        *)
+            if [ -n "${WAYLAND_SOCKET:-}" ]; then
+                # An inherited, already-connected socket can be used by only one client.
+                mode=window
+            elif [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
+                probe=$(QT_QPA_PLATFORM=wayland WAYLAND_DEBUG=client "$qs_bin" --no-color --path "$root/scripts/wayland-probe.qml" 2>&1) || probe=
+                case $probe in
+                    *'wl_registry'*\"zwlr_layer_shell_v1\"*) mode=desktop ;;
+                    *) mode=window ;;
+                esac
+            elif [ -n "${DISPLAY:-}" ]; then
+                mode=desktop
+            else
+                mode=window
+            fi
+            ;;
+    esac
+fi
+
+if [ "$mode" = desktop ]; then
+    if [ "$requested_mode" = desktop ]; then
+        exec "$qs_bin" --path "$root/shell.qml" "$@"
+    fi
+
+    "$qs_bin" --path "$root/shell.qml" "$@" && exit 0
+    status=$?
+    case $status in
+        130|143) exit "$status" ;;
+    esac
+    printf '%s\n' 'The desktop preset failed. Opening Quickshell in a regular window.' >&2
+fi
+exec "$qs_bin" --path "$root/desktop-window.qml" "$@"
