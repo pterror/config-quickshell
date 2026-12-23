@@ -17,13 +17,17 @@ Variants {
 
 	model: Quickshell.screens
 	PanelWindow {
+		id: window
 		property var modelData
 		screen: modelData
 		// TODO: `Config._.wLogout.visible` should not control all subclasses of wlogout
 		visible: !Config.services.compositor.isOverlaid && Config._.wLogout.visible
 		exclusionMode: ExclusionMode.Ignore
-		WlrLayershell.layer: WlrLayer.Overlay
-		WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+		focusable: true
+		Component.onCompleted: if (window.WlrLayershell) {
+			window.WlrLayershell.layer = WlrLayer.Overlay
+			window.WlrLayershell.keyboardFocus = WlrKeyboardFocus.Exclusive
+		}
 		color: "transparent"
 
 		contentItem {

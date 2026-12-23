@@ -60,6 +60,7 @@ Item {
 
 			PanelWindow {
 				id: window
+				readonly property var layerShell: window.WlrLayershell
 				readonly property bool presenting: modelData === root.presentationScreen
 				readonly property var style: Config._.style
 				property bool pickerOpen: false
@@ -91,9 +92,24 @@ Item {
 				screen: modelData
 				color: presenting ? style.glass.shadowColor : "transparent"
 				exclusionMode: ExclusionMode.Ignore
-				WlrLayershell.namespace: "shell:widgets"
-				WlrLayershell.layer: root.isBackground && !presenting ? WlrLayer.Background : WlrLayer.Overlay
-				WlrLayershell.keyboardFocus: presenting && !Compositor.isHyprland ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+				Binding {
+					target: window
+					property: "focusable"
+					value: window.presenting
+					when: !window.layerShell
+				}
+				Binding {
+					target: window.layerShell
+					property: "layer"
+					value: root.isBackground && !window.presenting ? WlrLayer.Background : WlrLayer.Overlay
+					when: !!window.layerShell
+				}
+				Binding {
+					target: window.layerShell
+					property: "keyboardFocus"
+					value: window.presenting && !Compositor.isHyprland ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+					when: !!window.layerShell
+				}
 				anchors { top: true; bottom: true; left: true; right: true }
 				visible: presenting || (root.widgetScreens.includes(modelData)
 					&& (root.presentationActive ? root.isBackground : root.widgetsVisible))
@@ -458,7 +474,10 @@ Item {
 					}
 				}
 
-				Component.onCompleted: syncDynamicWidgets()
+				Component.onCompleted: {
+					if (layerShell) layerShell.namespace = "shell:widgets"
+					syncDynamicWidgets()
+				}
 				onVisibleChanged: {
 					if (!visible) {
 						pickerOpen = false

@@ -3,12 +3,14 @@ import QtQuick.Effects
 import Quickshell as Q
 import Quickshell.Hyprland
 import qs
+import qs.io
 
 Q.PopupWindow {
 	default property alias content: container.children
 	color: "transparent"
-	implicitWidth: container.children[0].implicitWidth || 1
-	implicitHeight: container.children[0].implicitHeight || 1
+	implicitWidth: container.children[0]?.implicitWidth || 1
+	implicitHeight: container.children[0]?.implicitHeight || 1
+	grabFocus: !Compositor.isHyprland
 
 	id: root
 	property list<var> extraGrabWindows: []
@@ -20,14 +22,12 @@ Q.PopupWindow {
 	// trigger click "closes" an already-closed popup instead of reopening
 	// it.
 	signal dismissed()
-	onVisibleChanged: {
-		grab.active = visible
-		if (!visible) dismissed()
-	}
+	onVisibleChanged: if (!visible) dismissed()
 
 	HyprlandFocusGrab {
-		id: grab; windows: [root].concat(extraGrabWindows); active: true
-		onActiveChanged: root.visible = active
+		windows: [root].concat(extraGrabWindows)
+		active: root.visible && Compositor.isHyprland
+		onCleared: if (Compositor.isHyprland) root.visible = false
 	}
 
 	// Frosted-glass card: translucent tint + hairline border + soft drop shadow.

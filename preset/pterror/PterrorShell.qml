@@ -217,7 +217,7 @@ ShellRoot {
 				}
 				anchors.left: true; anchors.right: true; anchors.top: true; anchors.bottom: true
 				color: "transparent"
-				WlrLayershell.layer: WlrLayer.Bottom
+				aboveWindows: false
 
 				HVisualizerBars {
 					input: cava
@@ -342,7 +342,7 @@ ShellRoot {
 
 				InteractiveCrewmate {
 					id: amogus
-					visible: Screen.name === Config.screens.primary.name
+					visible: Screen.name === Config.screens.primary?.name
 					color: "transparent"
 					maxClickCount: 2
 					opacity: 0.4
@@ -360,7 +360,7 @@ ShellRoot {
 						anchors.fill: parent
 
 						BouncingMaskedShader {
-							visible: Screen.name === Config.screens.primary.name
+						visible: Screen.name === Config.screens.primary?.name
 							id: bouncingMaskedShader
 							moving: !bouncingMaskedShaderMouseArea.containsPress
 						}

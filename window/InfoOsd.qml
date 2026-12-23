@@ -33,6 +33,7 @@ Scope {
 	FileView {
 		id: timezonesFile
 		path: Qt.resolvedUrl("../timezonesToDisplay.json")
+		printErrors: false
 		blockLoading: true
 		watchChanges: true
 		onFileChanged: reload()
@@ -99,9 +100,11 @@ Scope {
 		visible: root.shown || content.opacity > 0
 		color: "transparent"
 		exclusionMode: ExclusionMode.Ignore
-		WlrLayershell.namespace: "shell:info-osd"
-		WlrLayershell.layer: WlrLayer.Overlay
-		WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+		Component.onCompleted: if (window.WlrLayershell) {
+			window.WlrLayershell.namespace = "shell:info-osd"
+			window.WlrLayershell.layer = WlrLayer.Overlay
+			window.WlrLayershell.keyboardFocus = WlrKeyboardFocus.None
+		}
 		anchors { top: true; bottom: true; left: true; right: true }
 		// purely informational: let all input pass through to whatever is underneath
 		mask: Region {}

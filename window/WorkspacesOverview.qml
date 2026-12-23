@@ -27,34 +27,30 @@ LazyLoader {
 		id: window
 		screen: Config.services.compositor.focusedScreen
 		color: "transparent"
-		WlrLayershell.namespace: "shell:workspaces"
+		Component.onCompleted: if (window.WlrLayershell) window.WlrLayershell.namespace = "shell:workspaces"
 		property list<var> workspacesData: []
 		property list<var> workspaces: WindowIndex.recomputeWorkspaces(Config._.workspacesOverview.showSpecial)
 		implicitWidth: content.implicitWidth
 		implicitHeight: content.implicitHeight
+		focusable: !Compositor.isHyprland
 		onVisibleChanged: {
 			if (!visible) return
-			grab.active = true
+			if (!Compositor.isHyprland) content.forceActiveFocus()
 			WindowIndex.refetchClients()
 		}
 
 		// `onVisibleChanged` does not fire on reload
 		PersistentProperties { onLoaded: WindowIndex.refetchClients() }
 
-		Connections {
-			target: Config._.workspacesOverview
-			function onVisibleChanged() {
-				grab.active = Config._.workspacesOverview.visible
-			}
-		}
-
 		HyprlandFocusGrab {
-			id: grab; windows: [window].concat(extraGrabWindows)
-			onActiveChanged: Config._.workspacesOverview.visible = active
+			windows: [window].concat(extraGrabWindows)
+			active: Compositor.isHyprland && window.visible && Config._.workspacesOverview.visible
+			onCleared: if (Compositor.isHyprland) Config._.workspacesOverview.visible = false
 		}
 
 		Rectangle {
 			id: content
+			Keys.onEscapePressed: Config._.workspacesOverview.visible = false
 			color: Config._.style.workspacesOverview.bg
 			radius: Config._.style.panel.radius
 			implicitWidth: grid.implicitWidth + Config._.style.panel.margins * 2

@@ -71,6 +71,12 @@ PanelWindow {
 				function n(n) { return String(n).padStart(2, "0") }
 				text: " " + n(Time.time.getHours()) + ":" + n(Time.time.getMinutes()) + ":" + n(Time.time.getSeconds()) + " " + n(Time.time.getDate()) + "/" + n(Time.time.getMonth() + 1)
 			}
+
+			PanelButton {
+				visible: !Compositor.isHyprland
+				text: qsTr("Search")
+				onClicked: Shortcuts.launcherVisible = !Shortcuts.launcherVisible
+			}
 		}
 
 		RowLayout {
@@ -91,6 +97,7 @@ PanelWindow {
 			TrayStatus { anchorWindow: root; anchorItem: barRect; extraGrabWindows: [root] }
 
 			HoverItem {
+				visible: Compositor.isHyprland || Compositor.isI3
 				onClicked: Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
 				Row {
 					id: workspaceRow
