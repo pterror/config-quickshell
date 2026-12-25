@@ -17,6 +17,7 @@ DashboardWidget {
 
 	property string expression: ""
 	property string resultText: ""
+	property real result: 0
 	property bool hasError: false
 	property bool scientific: false
 	property bool sciNotation: false
@@ -73,20 +74,21 @@ DashboardWidget {
 		return String(Number(value.toPrecision(12)))
 	}
 
+	// After a result, an operator continues from it and anything else starts over.
 	function append(token: string) {
-		if (root.hasError) {
-			root.expression = ""
+		if (root.hasError || root.resultText.length > 0) {
+			const result = String(root.result)
+			const continues = !root.hasError && /^[+\-*\/^!%]$/.test(token)
+			root.expression = !continues ? "" : result.startsWith("-") ? "(" + result + ")" : result
 			root.resultText = ""
 			root.hasError = false
-		}
-		if (root.resultText.length > 0 && /^[0-9.]$/.test(token)) {
-			root.expression = ""
-			root.resultText = ""
 		}
 		root.expression += token
 	}
 
 	function backspace() {
+		root.resultText = ""
+		root.hasError = false
 		root.expression = root.expression.slice(0, -1)
 	}
 
@@ -102,6 +104,7 @@ DashboardWidget {
 			const value = eval(root.preprocessExpr(root.expression))
 			if (typeof value !== "number" || !isFinite(value)) throw new Error("non-numeric result")
 			root.history = [{ expr: root.expression, result: value }].concat(root.history).slice(0, 20)
+			root.result = value
 			root.resultText = root.formatResult(value)
 			root.hasError = false
 		} catch (e) {
@@ -112,6 +115,7 @@ DashboardWidget {
 
 	function recall(entry: var) {
 		root.expression = entry.expr
+		root.result = entry.result
 		root.resultText = root.formatResult(entry.result)
 		root.hasError = false
 	}
