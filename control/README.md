@@ -84,6 +84,8 @@ qs -p ~/.config/quickshell/controls.qml
 
 The page shows every control with its value and what it reports, and drives nothing. **Reset** changes the value from outside, which the control has to follow, also after it has been used. Try the ranges at the top too. A control that doesn't load is replaced by the plain one, and the log says why.
 
+A new file shows up right away, but Quickshell only watches it for changes from the next reload on. To see your edits to it, first save a change to any other file, such as a new line in `shell.qml`, or restart the page.
+
 ## What every control has to do
 
 - **Change its own value with `moveTo()`.** Assigning `value` in QML removes the binding of whoever uses the control, and it stops following what it controls. `moveTo()` also keeps to the range and reports `moved()`. A text field can use `insert()`, `remove()`, and `clear()`, and then has to call `textEdited()` itself.
