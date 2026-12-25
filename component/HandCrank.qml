@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.impl as ControlsImpl
 import qs
 
 // A slider that is turned like a crank. Unlike most, it has no ends by default: `from` and `to`
@@ -8,6 +9,8 @@ ValueControl {
 	id: root
 
 	property alias source: handle.source
+	// Colors the picture. "transparent" leaves it as it is.
+	property color color: Qt.rgba(Config._.style.widget.fg.r, Config._.style.widget.fg.g, Config._.style.widget.fg.b, 1)
 	// How far the crank turns for each unit of `value`. Negative turns it the other way.
 	// A step is 15° of the crank, so that every range takes a comfortable amount of turning. Without
 	// steps, a turn covers the range.
@@ -21,8 +24,9 @@ ValueControl {
 	implicitWidth: handle.implicitWidth
 	implicitHeight: handle.implicitHeight
 
-	Image {
+	ControlsImpl.ColorImage {
 		id: handle
+		color: root.color
 		anchors.fill: parent
 		source: Config.imageUrl("hand_crank.svg")
 		fillMode: Image.PreserveAspectFit

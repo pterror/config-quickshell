@@ -17,15 +17,15 @@ T.Slider {
 			anchors.verticalCenter: parent.verticalCenter
 			height: 6
 			radius: 3
-			color: "#1cffffff"
-			border.width: 1
-			border.color: "#26ffffff"
+			color: Config._.style.widget.bg
+			border.width: Config._.style.widget.border
+			border.color: Config._.style.widget.outline
 
 			Rectangle {
 				width: root.handle.x + root.handle.width / 2
 				height: parent.height
 				radius: parent.radius
-				color: "#70b2f7ef"
+				color: Config._.style.widget.accent
 			}
 		}
 	}
@@ -36,9 +36,11 @@ T.Slider {
 		width: 16
 		height: 16
 		radius: 8
-		color: root.pressed ? "#eff7f6" : "#b2f7ef"
+		// Opaque, so that the track doesn't show through.
+		color: root.pressed ? Qt.lighter(_fill, 1.15) : _fill
+		readonly property color _fill: Qt.rgba(Config._.style.widget.accent.r, Config._.style.widget.accent.g, Config._.style.widget.accent.b, 1)
 		border.width: root.visualFocus ? 2 : 1
-		border.color: root.visualFocus ? Config._.style.glass.borderHover : "#30ffffff"
+		border.color: root.visualFocus ? Config._.style.glass.borderHover : Config._.style.widget.outline
 	}
 
 	HoverHandler { cursorShape: Qt.PointingHandCursor }
