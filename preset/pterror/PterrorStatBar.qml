@@ -14,34 +14,13 @@ import qs
 
 PanelWindow {
 	id: root
-	property string activeWindowTitle: ""
-	readonly property var compositor: Config.services.compositor
 	anchors { left: true; right: true; top: true }
 	implicitHeight: 32 // TODO[broken]: Config._.style.hBar.height
 	color: "transparent"
 	Component.onCompleted: {
-		activeWindowTitle = compositor?.activeWindow?.title ?? ""
 		if (this.WlrLayershell) {
 			this.WlrLayershell.layer = WlrLayer.Bottom
 			this.WlrLayershell.namespace = "shell:bar"
-		}
-	}
-
-	Connections {
-		target: root.compositor?.activeToplevel ?? root.compositor?.activeWindow ?? null
-		function onTitleChanged() {
-			root.activeWindowTitle = root.compositor?.activeToplevel?.title
-				?? root.compositor?.activeWindow?.title
-				?? ""
-		}
-	}
-
-	Connections {
-		target: root.compositor ?? null
-		function onActiveToplevelChanged() {
-			root.activeWindowTitle = root.compositor?.activeToplevel?.title
-				?? root.compositor?.activeWindow?.title
-				?? ""
 		}
 	}
 
@@ -83,9 +62,7 @@ PanelWindow {
 			height: parent.height
 			anchors.centerIn: parent
 
-			Text {
-				text: root.activeWindowTitle.normalize("NFKC").toLowerCase()
-			}
+			ActiveWindowTitle { lowercase: true }
 		}
 
 		RowLayout {
