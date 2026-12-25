@@ -17,6 +17,7 @@ QQC.Button {
 	contentItem: Text {
 		text: root.text
 		textFormat: Text.PlainText
+		elide: Text.ElideRight
 		color: root.theme.button.fg
 		horizontalAlignment: Text.AlignHCenter
 		verticalAlignment: Text.AlignVCenter

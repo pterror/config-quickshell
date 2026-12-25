@@ -775,6 +775,14 @@ Singleton {
 				property color buttonHoverBg: "#3700b3"
 			}
 
+			property QtObject notification: QtObject {
+				property int width: 380
+				// Nearly opaque, because popups cover arbitrary windows.
+				property color bg: "#e6101819"
+				property color outline: root.style.panel.outline
+				property color criticalOutline: root.style.accentFg
+			}
+
 			property QtObject trayStatus: QtObject {
 				property int iconSize: 16
 			}
