@@ -20,7 +20,7 @@ Rectangle {
 		NumberAnimation { duration: Config._.style.button.animationDuration; easing.type: Easing.OutCubic }
 	}
 
-	color: style.bg
+	color: Config._.style.dashboard.bg
 	radius: style.radius
 	border.color: style.outline
 	border.width: Config._.style.widget.border

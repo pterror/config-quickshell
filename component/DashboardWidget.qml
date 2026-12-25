@@ -233,7 +233,7 @@ Item {
 		anchors.fill: parent
 		anchors.topMargin: root.headerSpace
 		radius: Config._.style.panel.radius
-		color: root.customizeAppearance ? root.configuredColor("panelColor", Config._.style.panel.bg) : Config._.style.panel.bg
+		color: root.customizeAppearance ? root.configuredColor("panelColor", Config._.style.dashboard.bg) : Config._.style.dashboard.bg
 		border.width: Config._.style.widget.border
 		border.color: root.manipulating ? Config._.style.glass.borderHover : Config._.style.panel.outline
 
@@ -478,7 +478,7 @@ Item {
 		Rectangle {
 			anchors.fill: parent
 			radius: Config._.style.button.radius
-			color: Config._.style.panel.bg
+			color: Config._.style.dashboard.bg
 			border.color: root.editing ? Config._.style.selection.outline : Config._.style.panel.outline
 			border.width: Config._.style.widget.border
 		}

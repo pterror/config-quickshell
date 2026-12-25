@@ -815,6 +815,11 @@ Singleton {
 				property color criticalOutline: root.style.accentFg
 			}
 
+			// The search panel and the widgets, which cover arbitrary windows too.
+			property QtObject dashboard: QtObject {
+				property color bg: root.style.notification.bg
+			}
+
 			property QtObject trayStatus: QtObject {
 				property int iconSize: 16
 			}

@@ -30,7 +30,7 @@ PanelSurface {
 	readonly property color shownColor: {
 		if (!widget) return "transparent"
 		if (part) return widget.partColor(parts[0], part.defaultColor ?? "transparent")
-		return background ? widget.configuredColor("panelColor", Config._.style.panel.bg)
+		return background ? widget.configuredColor("panelColor", Config._.style.dashboard.bg)
 			: widget.configuredColor("textColor", Config._.style.widget.fg)
 	}
 	readonly property real shownSize: {
