@@ -1,8 +1,8 @@
 import Quickshell
-import Quickshell.Wayland
 import QtQuick
 import QtMultimedia
 import qs.component
+import qs.io
 import qs
 
 Crewmate {
@@ -65,15 +65,16 @@ Crewmate {
 			sound = sounds[Math.floor(Math.random() * sounds.length)]
 			audio.play()
 			clickCount += 1
-			if (clickCount === maxClickCount) videoLock.locked = true
+			if (clickCount === maxClickCount) SessionLock.showCurtain(videoCurtain)
 		}
 	}
 
-	WlSessionLock {
-		id: videoLock
+	// Looks locked while the video plays, without being the real lock. If the video can't play or
+	// gets stuck, it goes away by itself.
+	Component {
+		id: videoCurtain
 
-		WlSessionLockSurface {
-			id: lockSurface
+		Rectangle {
 			color: "black"
 
 			Video {
@@ -82,15 +83,15 @@ Crewmate {
 				loops: 1
 				source: video ? Config.videoUrl(video) : ""
 				fillMode: VideoOutput.PreserveAspectFit
-				onStopped: videoLock.locked = false
+				muted: Screen.name !== Quickshell.screens[0]?.name
+				onPositionChanged: SessionLock.keepCurtain()
+				onStopped: SessionLock.endCurtain()
+				onErrorOccurred: SessionLock.endCurtain()
+				Component.onCompleted: if (SessionLock.secure) play()
 
 				Connections {
-					target: videoLock
-
-					function onSecureChanged() {
-						videoPlayer.muted = lockSurface.screen != Quickshell.screens[0]
-						videoPlayer.play()
-					}
+					target: SessionLock
+					function onSecureChanged() { if (SessionLock.secure) videoPlayer.play() }
 				}
 			}
 		}
