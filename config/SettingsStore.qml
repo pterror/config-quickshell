@@ -32,6 +32,9 @@ Scope {
 		return path.split(".").reduce((value, key) => value?.[key], settings)
 	}
 
+	// Picks up a hand edit whose change notification hasn't arrived yet.
+	function refresh() { _load(false) }
+
 	// Whether the file holds this setting or, for a group, any setting in it.
 	function isChosen(path: string): bool {
 		const chosen = _chosen
@@ -68,8 +71,7 @@ Scope {
 	}
 
 	function _change(edit: var): bool {
-		// Picks up a hand edit whose change notification hasn't arrived yet.
-		_load(false)
+		refresh()
 		const next = JSON.parse(JSON.stringify(_chosen))
 		edit(next)
 		for (const path of excluded) _remove(next, path)

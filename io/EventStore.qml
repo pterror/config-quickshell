@@ -30,8 +30,22 @@ Singleton {
 		_save(adapter.events.concat([{ id: Date.now(), title, when, alerted: when <= Date.now() }]))
 	}
 
-	function remove(id: var) {
+	// Returns { event, index }, or null if there was nothing to remove.
+	function remove(id: var): var {
+		const index = adapter.events.findIndex(event => event.id === id)
+		if (index < 0) return null
+		// A copy, since an element of the list reads whatever is at its index later.
+		const event = Object.assign({}, adapter.events[index])
 		_save(adapter.events.filter(event => event.id !== id))
+		return { event, index }
+	}
+
+	function insert(event: var, index: int): bool {
+		if (adapter.events.some(other => other.id === event.id)) return false
+		const next = Array.from(adapter.events)
+		next.splice(index, 0, event)
+		_save(next)
+		return true
 	}
 
 	function markAlerted(id: var) {

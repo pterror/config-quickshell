@@ -36,9 +36,13 @@ Singleton {
 		store.set(values)
 	}
 
+	readonly property alias widgetHistory: history
+
 	// Every change the shell makes to widget instances goes through here.
 	function _setWidgetInstances(instances: var) {
+		const before = _widgetInstancesArray()
 		set("widgets.instances", instances)
+		history.recordInstances(before, _widgetInstancesArray())
 	}
 
 	function _widgetInstancesArray() {
@@ -107,11 +111,15 @@ Singleton {
 	}
 
 	function updateWidgetInstance(instanceId, patch) {
-		const next = _widgetInstancesArray()
-		const index = next.findIndex(instance => instance.id === instanceId)
-		if (index === -1) return
-		next[index] = Object.assign({}, next[index], patch)
-		_setWidgetInstances(next)
+		updateWidgetInstances({ [instanceId]: patch })
+	}
+
+	// Takes { instanceId: patch } and saves all of it as one change.
+	function updateWidgetInstances(patches) {
+		const instances = _widgetInstancesArray()
+		if (!instances.some(instance => patches[instance.id])) return
+		_setWidgetInstances(instances.map(instance => patches[instance.id]
+			? Object.assign({}, instance, patches[instance.id]) : instance))
 	}
 
 	function _removeWidgetInstances(matches) {
@@ -132,7 +140,20 @@ Singleton {
 	}
 
 	function removeWidgetInstance(instanceId) {
-		_removeWidgetInstances(instance => instance.id === instanceId)
+		removeWidgetInstances([instanceId])
+	}
+
+	function removeWidgetInstances(instanceIds) {
+		_removeWidgetInstances(instance => instanceIds.includes(instance.id))
+	}
+
+	// Adds complete instances except for their IDs, which it returns.
+	function addWidgetInstances(instances) {
+		const next = _widgetInstancesArray()
+		const added = instances.map((instance, index) => Object.assign({}, instance,
+			{ id: `${instance.type}:${Date.now()}:${next.length + index}` }))
+		_setWidgetInstances(next.concat(added))
+		return added.map(instance => instance.id)
 	}
 
 	function removeLastWidgetInstanceOfType(widgetType) {
@@ -404,6 +425,15 @@ Singleton {
 			"baseUrl", "wallpapers.seed", "workspacesOverview.visible",
 			"wLogout.visible", "infoOsd.visible", "widgets.visible",
 		]
+	}
+
+	WidgetHistory {
+		id: history
+		instances: () => {
+			store.refresh()
+			return config._widgetInstancesArray()
+		}
+		apply: instances => config._setWidgetInstances(instances)
 	}
 
 	// Survives a hot reload but not a restart. infoOsd.visible is left out because the reload can
