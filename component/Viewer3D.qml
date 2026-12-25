@@ -44,8 +44,10 @@ View3D {
 	// orbitTarget, perpendicular to the view direction, at orbitDistance
 	// from the camera) — derived from the perspective projection so pan
 	// tracks the cursor exactly regardless of distance or FOV.
-	property real panWorldPerPixel: root.panSpeed *
-		2 * root.orbitDistance * Math.tan(camera.fieldOfView * Math.PI / 360) / Math.max(1, root.height)
+	property real panWorldPerPixel: root.panSpeed * worldPerPixel()
+	function worldPerPixel(): real {
+		return 2 * root.orbitDistance / root.view.zoom * Math.tan(camera.fieldOfView * Math.PI / 360) / Math.max(1, root.height)
+	}
 	property real zoomSpeed: 1.1 // distance multiplier per wheel notch
 
 	// Momentum: how long motion keeps coasting after the drag ends. 0 stops
@@ -68,6 +70,14 @@ View3D {
 	// the pull above start decaying orbitTarget back toward home.
 	property real panSpringRadius: 30 // world units
 	property real panSpringEpsilon: 0.1 // world units; below this (from home), snap to home instead of decaying forever
+
+	// Where the wallpaper controls put the view, as WallpaperView has it: turned around the model,
+	// moved closer, and moved across the screen. Dragging and the wheel add to it.
+	property var view: ({ rotation: 0, zoom: 1, x: 0, y: 0 })
+	onViewChanged: if (orbitDistance >= 0) updateCamera()
+	onWidthChanged: if (_viewSet && orbitDistance >= 0) updateCamera()
+	onHeightChanged: if (_viewSet && orbitDistance >= 0) updateCamera()
+	readonly property bool _viewSet: view.rotation !== 0 || view.zoom !== 1 || view.x !== 0 || view.y !== 0
 
 	property real yaw: 0
 	property real pitch: 0
@@ -141,21 +151,21 @@ View3D {
 	function updateCamera() {
 		const deltaRotation = Quaternion.fromEulerAngles(
 			root.pitch - root.initialPitch,
-			root.yaw - root.initialYaw,
+			root.yaw - root.initialYaw + root.view.rotation,
 			0
 		)
 		const rotatedOffset = deltaRotation.times(root.initialOffset)
 		const offsetLength = rotatedOffset.length()
 		const scaledOffset = offsetLength > 0
-			? rotatedOffset.times(root.orbitDistance / offsetLength)
+			? rotatedOffset.times(root.orbitDistance / root.view.zoom / offsetLength)
 			: rotatedOffset
 		const nextRotation = deltaRotation.times(root.initialRotation)
 		const right = nextRotation.times(Qt.vector3d(1, 0, 0))
 		const up = nextRotation.times(Qt.vector3d(0, 1, 0))
 		camera.position = root.orbitTarget
 			.plus(scaledOffset)
-			.plus(right.times(root.panOffsetRight))
-			.plus(up.times(root.panOffsetUp))
+			.plus(right.times(root.panOffsetRight - root.view.x * root.width * worldPerPixel()))
+			.plus(up.times(root.panOffsetUp + root.view.y * root.height * worldPerPixel()))
 		camera.rotation = nextRotation
 	}
 
@@ -189,6 +199,7 @@ View3D {
 		// a redundant (and floating-point-lossy) round trip.
 		root.initialYaw = root.yaw
 		root.initialPitch = root.pitch
+		if (root._viewSet) updateCamera()
 	}
 
 	FrameAnimation {

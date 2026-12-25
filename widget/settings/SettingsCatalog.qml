@@ -219,6 +219,7 @@ QtObject {
 		{ title: qsTr("Picture with a crank"), rows: [
 			{ path: "crankableImage.showCrank", type: "toggle", label: qsTr("Show the crank"),
 				help: qsTr("The picture keeps its angle when the crank is hidden.") },
+			{ path: "crankableImage.control", type: "choice", choices: "valueControls", label: qsTr("Turn it with"), keywords: "crank control game" },
 			{ path: "crankableImage.opacity", type: "number", from: 0.05, to: 1, step: 0.05, decimals: 2, label: qsTr("Crank opacity") },
 			{ path: "crankableImage.minimumAngle", type: "optionalNumber", off: null, on: -180, from: -3600, to: 0, step: 15, unit: "°",
 				label: qsTr("Stop when turning back"), switchLabel: qsTr("Stop at an angle") },

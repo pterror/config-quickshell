@@ -506,6 +506,8 @@ Singleton {
 		property QtObject wallpapers: QtObject {
 			property string folder: Quickshell.env("HOME") + "/.config/wallpapers/"
 			property list<string> formats: ["*"]
+			// { <screen name>: { rotation, zoom, x, y } }, which WallpaperView describes and changes.
+			property var views: ({})
 			property real seed: Math.floor((Number(Time.time) - 7.5 * _HOUR_MS - Time.time.getTimezoneOffset() * _MIN_MS) / _DAY_MS)
 			property QtObject panorama: QtObject {
 				property real fov: 60
@@ -583,6 +585,8 @@ Singleton {
 		property QtObject crankableImage: QtObject {
 			property bool enabled: false
 			property bool showCrank: true
+			// A name from control/value/, or "" for the plain one.
+			property string control: "HandCrank"
 			property real opacity: 0.25
 			property var minimumAngle: null
 			property var maximumAngle: null
@@ -593,6 +597,10 @@ Singleton {
 			// In the volume controls. "" is the plain bar.
 			property string volume: ""
 			property string microphone: ""
+			// Controls on the desktop, each with { control, drives, x, y }, where `drives` is a name from
+			// target/. Optional: width, height, opacity, properties for the control, and the name of
+			// the only screen to have it.
+			property var desktop: []
 		}
 
 		property QtObject crankableVideo: QtObject {

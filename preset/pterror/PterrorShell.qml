@@ -70,6 +70,8 @@ ShellRoot {
 		Scope {
 			required property var modelData
 
+			DesktopControls { screen: modelData }
+
 			// PanelWindow {
 			// 	screen: modelData
 			// 	aboveWindows: true
@@ -124,8 +126,9 @@ ShellRoot {
 					Component {
 						id: sceneWallpaper
 						Item {
-							Wallpaper {
+							WallpaperPicture {
 								anchors.fill: parent
+								view: WallpaperView.of(modelData.name)
 								visible: !scene.item?.modelReady
 								source: wallpaperRandomizer.wallpapers[modelData.name] ?? Config.imageUrl("dark_pixel.png")
 								layer.enabled: Config.wallpapers.effect != null
@@ -136,20 +139,17 @@ ShellRoot {
 								id: scene
 								anchors.fill: parent
 								source: localScene.text() ? Qt.resolvedUrl("ModelWallpaper.qml") : ""
+								onLoaded: item.view = Qt.binding(() => WallpaperView.of(modelData.name))
 							}
 						}
 					}
 
 					Component {
 						id: crankWallpaper
-						CrankableImage {
-							screen: modelData
+						WallpaperPicture {
+							view: WallpaperView.of(modelData.name)
+							steady: true
 							source: wallpaperRandomizer.wallpapers[modelData.name] ?? Config.imageUrl("dark_pixel.png")
-							crankX: 16
-							crankY: 48
-							showCrank: Config._.crankableImage.showCrank
-							minimumAngle: Config._.crankableImage.minimumAngle ?? -Infinity
-							maximumAngle: Config._.crankableImage.maximumAngle ?? Infinity
 							layer.enabled: Config.wallpapers.effect != null
 							layer.effect: Config.wallpapers.effect
 						}
@@ -161,6 +161,7 @@ ShellRoot {
 							id: video
 							readonly property var settings: Config._.crankableVideo
 							screen: modelData
+							view: WallpaperView.of(modelData.name)
 							source: settings.source || Config.videoUrl("stop_posting_about_among_us.mp4")
 							muted: settings.muted
 							chargeSecondsPerTurn: settings.chargeSecondsPerTurn

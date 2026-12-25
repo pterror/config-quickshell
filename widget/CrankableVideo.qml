@@ -5,6 +5,7 @@ Rectangle {
 	id: root
 	required property var screen
 	property alias source: player.source
+	property alias view: frame.view
 	property alias muted: player.muted
 	property alias capacitySeconds: reserve.capacitySeconds
 	property alias power: reserve
@@ -28,11 +29,17 @@ Rectangle {
 		}
 	}
 
-	VideoPlayer {
-		id: player
-		autoPlay: false
-		muted: true
-		onErrorOccurred: (error, message) => console.warn("Crankable video:", message)
+	WallpaperFrame {
+		id: frame
+		anchors.fill: parent
+		contentSize: Qt.size(player.sourceRect.width, player.sourceRect.height)
+
+		VideoPlayer {
+			id: player
+			autoPlay: false
+			muted: true
+			onErrorOccurred: (error, message) => console.warn("Crankable video:", message)
+		}
 	}
 
 	HandCrankWindow {
