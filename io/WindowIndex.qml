@@ -34,7 +34,6 @@ Singleton {
 			map[normalizeAddress(client.address)] = client
 		clientsByAddress = map
 		clientsData = clients
-		Compositor.updateActiveWindowState()
 	}
 
 	function refetchClients() {
@@ -52,7 +51,7 @@ Singleton {
 			return
 		}
 		if (Compositor.isHyprland) {
-			H.Hyprland.dispatch(`focuswindow ${String(target).startsWith("address:") ? target : `address:${key}`}`)
+			Compositor.dispatchHyprland(`focuswindow address:0x${key}`, `hl.dsp.focus({ window = "address:0x${key}" })`)
 		} else if (Compositor.isI3 && key) {
 			I.I3.dispatch(`[con_id=${key}] focus`)
 		}
@@ -199,6 +198,7 @@ Singleton {
 
 	function recomputeI3Workspaces() {
 		const result = []
+		const missing = new Set(Array.from({ length: Config._.workspaceCount }, (_, i) => i + 1))
 		const byKey = {}
 
 		for (const workspace of Compositor.workspaces?.values ?? []) {
@@ -216,9 +216,18 @@ Singleton {
 				special: false,
 			}
 			result.push(entry)
+			missing.delete(entry.number)
 			byKey[String(workspace.id)] = entry
 			byKey[workspace.name] = entry
 			byKey[String(entry.number)] = entry
+		}
+
+		for (const number of missing) {
+			result.push({
+				id: -number, name: String(number), number,
+				x: 0, y: 0, width: 1920, height: 1080,
+				clients: [], special: false,
+			})
 		}
 
 		result.sort((a, b) => a.number - b.number)

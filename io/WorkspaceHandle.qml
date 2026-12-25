@@ -13,11 +13,7 @@ QtObject {
 			: null
 		if (byName)
 			return byName
-		return Compositor.workspaces?.values?.find(value =>
-			value.id === workspaceId
-			|| String(value.num ?? value.number ?? "") === String(workspaceId)
-			|| value.name === String(workspaceId)
-		) ?? null
+		return Compositor.workspaces?.values?.find(value => Compositor.workspaceNumber(value) === workspaceId) ?? null
 	}
 
 	readonly property var monitor: workspace?.monitor ?? Compositor.focusedMonitor

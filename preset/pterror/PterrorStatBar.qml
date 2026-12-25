@@ -33,6 +33,7 @@ PanelWindow {
 		border.width: Config._.style.hBar.border
 
 		RowLayout {
+			id: leftRow
 			height: parent.height
 			anchors.left: parent.left
 			anchors.leftMargin: Config._.style.hBar.margins
@@ -58,14 +59,18 @@ PanelWindow {
 			}
 		}
 
-		RowLayout {
-			height: parent.height
-			anchors.centerIn: parent
-
-			ActiveWindowTitle { lowercase: true }
+		// In the middle of the screen, unless it's too long to fit there.
+		ActiveWindowTitle {
+			readonly property real start: leftRow.x + leftRow.width + Config._.style.panel.margins
+			readonly property real end: rightRow.x - Config._.style.panel.margins
+			lowercase: true
+			anchors.verticalCenter: parent.verticalCenter
+			width: Math.max(0, Math.min(Math.ceil(implicitWidth), end - start))
+			x: Math.max(start, Math.min(Math.round((parent.width - width) / 2), end - width))
 		}
 
 		RowLayout {
+			id: rightRow
 			height: parent.height
 			anchors.right: parent.right
 			anchors.rightMargin: Config._.style.hBar.margins
@@ -75,6 +80,7 @@ PanelWindow {
 
 			HoverItem {
 				visible: Compositor.isHyprland || Compositor.isI3
+				toolTip: Compositor.focusedWorkspace ? qsTr("Workspace %1").arg(Compositor.focusedWorkspace.name) : ""
 				onClicked: Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
 				Row {
 					id: workspaceRow
@@ -94,7 +100,7 @@ PanelWindow {
 					}
 
 					Repeater {
-						model: HyprlandWorkspacesModel { count: 9 }
+						model: HyprlandWorkspacesModel { count: Config._.workspaceCount }
 						WorkspaceExpandingDot { expansionScale: workspaceRow.expansionScale }
 					}
 				}
