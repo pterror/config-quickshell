@@ -25,6 +25,7 @@ ShellRoot {
 	InfoOsd {}
 	NotificationPopups {}
 	SettingsWindow {}
+	ControlsWindow {}
 	WidgetOverlay {
 		id: widgetOverlay
 		extraGrabWindows: [statBar, mediaBar]

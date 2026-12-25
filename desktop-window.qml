@@ -13,6 +13,7 @@ ShellRoot {
 	Component.onCompleted: Config.baseUrl = Qt.resolvedUrl(".")
 
 	SettingsWindow {}
+	ControlsWindow {}
 
 	FloatingWindow {
 		id: window

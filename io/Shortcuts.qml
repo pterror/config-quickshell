@@ -19,6 +19,7 @@ Singleton {
 		target: "desktop"
 		function toggleLauncher(): void { launcherVisible = !launcherVisible }
 		function openSettings(): void { SettingsControl.show() }
+		function openControls(): void { Controls.showPage() }
 		function toggleWorkspaces(): void {
 			if (Compositor.isHyprland || Compositor.isI3)
 				Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
