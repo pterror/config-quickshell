@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.io
 import qs.component
 import qs
 
-// Stopwatch with millisecond display and lap times.
+// Stopwatch with centisecond display and lap times. The state lives in TimerStore.
 DashboardWidget {
 	id: root
 	customizeText: true
@@ -12,46 +13,31 @@ DashboardWidget {
 	readonly property int lapRowHeight: Math.max(20, Math.ceil(lapMetrics.height))
 	readonly property real controlsHeight: elapsedLabel.implicitHeight + buttons.implicitHeight + content.spacing
 	readonly property int visibleLapRows: Math.min(laps.length, 4)
-	property int lapRowsAtResize: 0
+	// Saved with the size it belongs to.
+	readonly property int lapRowsAtResize: _instance?.lapRowsAtResize ?? 0
 	extraHeightAfterResize: Math.max(0, lapRowsHeight(visibleLapRows) - lapRowsHeight(lapRowsAtResize))
 	minimumContentWidth: implicitWidth
 	minimumContentHeight: controlsHeight + contentMargins * 2
 		+ (visibleLapRows > 0 ? content.spacing + lapRowHeight : 0)
 	preferredContentHeight: Math.max(92, controlsHeight + contentMargins * 2)
 		+ lapRowsHeight(visibleLapRows)
-	onResizeCommitted: lapRowsAtResize = visibleLapRows
+	onResizeCommitted: Config.updateWidgetInstance(instanceId, { lapRowsAtResize: visibleLapRows })
 
-	property real startTime: 0
-	property real accumulatedMs: 0
-	property real elapsedMs: 0
-	property bool running: false
-	property list<var> laps: []
+	readonly property var stopwatch: TimerStore.stopwatch(instanceId)
+	readonly property bool running: stopwatch.startedAt > 0
+	readonly property real elapsedMs: TimerStore.stopwatchElapsedMs(stopwatch, now)
+	readonly property list<var> laps: stopwatch.laps
+	property real now: Date.now()
+
+	onStopwatchChanged: now = Date.now()
 
 	function lapRowsHeight(rows: int): real {
 		return rows > 0 ? content.spacing + rows * lapRowHeight : 0
 	}
 
-	function start() {
-		startTime = Date.now()
-		running = true
-	}
-
-	function stop() {
-		accumulatedMs = elapsedMs
-		running = false
-	}
-
 	function reset() {
-		running = false
-		accumulatedMs = 0
-		elapsedMs = 0
-		lapRowsAtResize = 0
-		laps = []
-	}
-
-	function lap() {
-		if (!running) return
-		laps = [elapsedMs].concat(laps)
+		TimerStore.resetStopwatch(instanceId)
+		if (lapRowsAtResize > 0) Config.updateWidgetInstance(instanceId, { lapRowsAtResize: 0 })
 	}
 
 	function formatMs(ms: real): string {
@@ -73,7 +59,7 @@ DashboardWidget {
 		interval: 31 // ~30fps is plenty for a centisecond display
 		running: root.running
 		repeat: true
-		onTriggered: root.elapsedMs = root.accumulatedMs + (Date.now() - root.startTime)
+		onTriggered: root.now = Date.now()
 	}
 
 	ColumnLayout {
@@ -98,12 +84,12 @@ DashboardWidget {
 
 			StopwatchButton {
 				text: root.running ? "Stop" : "Start"
-				onClicked: root.running ? root.stop() : root.start()
+				onClicked: root.running ? TimerStore.stopStopwatch(root.instanceId) : TimerStore.startStopwatch(root.instanceId)
 			}
 			StopwatchButton {
 				text: "Lap"
 				enabled: root.running
-				onClicked: root.lap()
+				onClicked: TimerStore.lapStopwatch(root.instanceId)
 			}
 			StopwatchButton {
 				text: "Reset"

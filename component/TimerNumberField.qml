@@ -1,6 +1,8 @@
 import QtQuick
 import qs
 
+// Two-digit number input. Reports each edit as it is typed, so that a button press right
+// after typing sees the new value.
 Rectangle {
 	id: root
 
@@ -12,19 +14,32 @@ Rectangle {
 	implicitHeight: 24
 	radius: Config._.style.widget.radius
 	color: Config._.style.widget.bg
-	border.color: Config._.style.widget.outline
+	border.color: input.activeFocus ? Config._.style.widget.accent : Config._.style.widget.outline
 	border.width: Config._.style.widget.border
 
+	function showValue() { input.text = String(value).padStart(2, "0") }
+
+	// Leaves text that already means this value alone, so typing isn't reformatted.
+	onValueChanged: if (Number(input.text) !== value) showValue()
+	Component.onCompleted: showValue()
+
 	TextInput {
+		id: input
 		anchors.fill: parent
 		horizontalAlignment: Text.AlignHCenter
 		verticalAlignment: Text.AlignVCenter
 		color: Config._.style.widget.fg
 		font.family: Config._.font.family
 		font.pointSize: Config._.style.widget.fontSize
-		text: String(root.value).padStart(2, "0")
 		validator: IntValidator { bottom: 0; top: root.max }
 		selectByMouse: true
-		onEditingFinished: root.valueEdited(Math.min(root.max, Math.max(0, Number(text) || 0)))
+		selectionColor: Config._.style.textSelection.bg
+		activeFocusOnTab: true
+		onTextEdited: root.valueEdited(Number(text))
+		onActiveFocusChanged: {
+			// Deferred past the mouse press that gives focus, which places the cursor.
+			if (activeFocus) Qt.callLater(selectAll)
+			else root.showValue()
+		}
 	}
 }

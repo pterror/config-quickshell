@@ -1,10 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.io
 import qs.component
 import qs
 
-// Countdown timer. Set H:M:S while stopped, then start/pause/reset. Flashes when it
-// reaches zero.
+// Countdown timer. Set H:M:S while it isn't running, then start/pause/reset. Flashes once
+// it reaches zero. The state lives in TimerStore, and DueAlerts alerts when it runs out.
 DashboardWidget {
 	id: root
 	customizeText: true
@@ -12,72 +13,37 @@ DashboardWidget {
 	implicitWidth: 192
 	minimumContentWidth: implicitWidth
 	minimumContentHeight: preferredContentHeight
-	preferredContentHeight: root.running || root.remainingMs > 0 ? 64 : 88
+	preferredContentHeight: root.running ? 64 : 88
 
-	property int inputHours: 0
-	property int inputMinutes: 5
-	property int inputSeconds: 0
+	readonly property var timer: TimerStore.timer(instanceId)
+	readonly property bool running: timer.endsAt > 0 && !finished
+	readonly property bool finished: timer.endsAt > 0 && remainingMs <= 0
+	readonly property real remainingMs: TimerStore.timerRemainingMs(timer, now)
+	property real now: Date.now()
 
-	property real totalMs: 0
-	property real endTime: 0
-	property real remainingMs: 0
-	property bool running: false
-	property bool finished: false
+	readonly property int hours: Math.floor(timer.durationMs / 3600000)
+	readonly property int minutes: Math.floor(timer.durationMs / 60000) % 60
+	readonly property int seconds: Math.floor(timer.durationMs / 1000) % 60
 
-	function inputMs(): real {
-		return (inputHours * 3600 + inputMinutes * 60 + inputSeconds) * 1000
+	function setDuration(hours: int, minutes: int, seconds: int) {
+		TimerStore.setTimerDuration(instanceId, (hours * 3600 + minutes * 60 + seconds) * 1000)
 	}
 
-	function start() {
-		if (remainingMs <= 0) remainingMs = inputMs()
-		if (remainingMs <= 0) return
-		endTime = Date.now() + remainingMs
-		running = true
-		finished = false
-	}
-
-	function pause() {
-		remainingMs = Math.max(0, endTime - Date.now())
-		running = false
-	}
-
-	function reset() {
-		running = false
-		finished = false
-		remainingMs = inputMs()
-	}
-
-	function formatMs(ms: real): string {
-		const total = Math.max(0, Math.ceil(ms / 1000))
-		const h = Math.floor(total / 3600)
-		const m = Math.floor((total % 3600) / 60)
-		const s = total % 60
-		const pad = n => String(n).padStart(2, "0")
-		return h > 0 ? (pad(h) + ":" + pad(m) + ":" + pad(s)) : (pad(m) + ":" + pad(s))
-	}
-
-	Component.onCompleted: remainingMs = inputMs()
+	onTimerChanged: now = Date.now()
 
 	Timer {
 		interval: 100
 		running: root.running
 		repeat: true
-		onTriggered: {
-			root.remainingMs = root.endTime - Date.now()
-			if (root.remainingMs <= 0) {
-				root.remainingMs = 0
-				root.running = false
-				root.finished = true
-			}
-		}
+		onTriggered: root.now = Date.now()
 	}
 
+	property color flashColor: Config._.style.panel.fg
 	SequentialAnimation {
-		id: flashAnimation
 		running: root.finished
 		loops: Animation.Infinite
-		ColorAnimation { target: display; property: "color"; to: Config._.style.panel.accent; duration: 400 }
-		ColorAnimation { target: display; property: "color"; to: Config._.style.panel.fg; duration: 400 }
+		ColorAnimation { target: root; property: "flashColor"; to: Config._.style.panel.accent; duration: 400 }
+		ColorAnimation { target: root; property: "flashColor"; to: Config._.style.panel.fg; duration: 400 }
 	}
 
 	ColumnLayout {
@@ -88,10 +54,9 @@ DashboardWidget {
 		spacing: 2
 
 		Text {
-			id: display
 			Layout.alignment: Qt.AlignHCenter
-			text: root.formatMs(root.remainingMs)
-			color: root.configuredColor("textColor", Config._.style.panel.fg)
+			text: TimerStore.formatDuration(root.remainingMs)
+			color: root.finished ? root.flashColor : root.configuredColor("textColor", Config._.style.panel.fg)
 			font.family: Config._.font.family
 			font.pointSize: root.configuredTextSize(19)
 			font.bold: true
@@ -99,31 +64,31 @@ DashboardWidget {
 
 		RowLayout {
 			Layout.alignment: Qt.AlignHCenter
-			visible: !root.running && root.remainingMs <= 0
+			visible: !root.running
 			spacing: 1
 
 			TimerNumberField {
-				value: root.inputHours
+				value: root.hours
 				max: 99
 				implicitWidth: 28
 				implicitHeight: 20
-				onValueEdited: v => root.inputHours = v
+				onValueEdited: v => root.setDuration(v, root.minutes, root.seconds)
 			}
 			Text { text: ":"; color: root.configuredColor("textColor", Config._.style.panel.fg); font.pointSize: root.configuredTextSize() + 2 }
 			TimerNumberField {
-				value: root.inputMinutes
+				value: root.minutes
 				max: 59
 				implicitWidth: 28
 				implicitHeight: 20
-				onValueEdited: v => root.inputMinutes = v
+				onValueEdited: v => root.setDuration(root.hours, v, root.seconds)
 			}
 			Text { text: ":"; color: root.configuredColor("textColor", Config._.style.panel.fg); font.pointSize: root.configuredTextSize() + 2 }
 			TimerNumberField {
-				value: root.inputSeconds
+				value: root.seconds
 				max: 59
 				implicitWidth: 28
 				implicitHeight: 20
-				onValueEdited: v => root.inputSeconds = v
+				onValueEdited: v => root.setDuration(root.hours, root.minutes, v)
 			}
 		}
 
@@ -134,12 +99,12 @@ DashboardWidget {
 			TimerButton {
 				text: root.running ? "Pause" : "Start"
 				implicitHeight: 24
-				onClicked: root.running ? root.pause() : root.start()
+				onClicked: root.running ? TimerStore.pauseTimer(root.instanceId) : TimerStore.startTimer(root.instanceId)
 			}
 			TimerButton {
 				text: "Reset"
 				implicitHeight: 24
-				onClicked: root.reset()
+				onClicked: TimerStore.resetTimer(root.instanceId)
 			}
 		}
 	}

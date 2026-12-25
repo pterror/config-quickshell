@@ -5,3 +5,6 @@
 /models3d/
 .direnv
 /result
+/data/notes.json
+/data/events.json
+/data/timers.json

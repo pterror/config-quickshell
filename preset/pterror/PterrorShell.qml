@@ -11,7 +11,7 @@ import qs
 
 ShellRoot {
 	// reference `Shortcuts` so that it is loaded
-	Component.onCompleted: [Shortcuts]
+	Component.onCompleted: [Shortcuts, DueAlerts]
 
 	WallpaperRandomizer { id: wallpaperRandomizer }
 	FileView {

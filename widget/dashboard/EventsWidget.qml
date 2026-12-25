@@ -1,59 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import qs.io
 import qs.component
 import qs
 
-// Events/reminders list, persisted to events.json. Add a title + datetime, sorted
-// soonest-first; past events are visually dimmed with a one-click "done" to clear them.
+// Events/reminders list. Add a title + datetime, sorted soonest-first; past events are
+// visually dimmed with a one-click "done" to clear them. The events live in EventStore, and
+// DueAlerts alerts when one comes due.
 DashboardWidget {
 	id: root
 	customizeText: true
 	implicitWidth: 280
 	preferredContentHeight: 280
 
-	property string newTitle: ""
-	property string newWhenText: ""
-
-	readonly property list<var> sortedEvents: adapter.events.slice().sort((a, b) => a.when - b.when)
-
-	function parsedWhen(): date {
-		if (newWhenText.trim().length === 0) return Time.time
-		const parsed = new Date(newWhenText)
-		return isNaN(parsed.getTime()) ? Time.time : parsed
-	}
+	property bool whenInvalid: false
+	readonly property color textColor: configuredColor("textColor", Config._.style.widget.fg)
+	readonly property list<var> sortedEvents: EventStore.events.slice().sort((a, b) => a.when - b.when)
 
 	function addEvent() {
-		if (newTitle.trim().length === 0) return
-		adapter.events = adapter.events.concat([{
-			id: Date.now(),
-			title: newTitle.trim(),
-			when: Number(root.parsedWhen()),
-		}])
-		file.writeAdapter()
-		newTitle = ""
+		const title = titleInput.text.trim()
+		if (title.length === 0) return
+		const when = EventStore.parseWhen(whenInput.text)
+		whenInvalid = isNaN(when)
+		if (whenInvalid) return
+		EventStore.add(title, when)
 		titleInput.text = ""
-		newWhenText = ""
 		whenInput.text = ""
-	}
-
-	function deleteEvent(id: var) {
-		adapter.events = adapter.events.filter(event => event.id !== id)
-		file.writeAdapter()
-	}
-
-	FileView {
-		id: file
-		path: Quickshell.env("HOME") + "/.config/quickshell/data/events.json"
-		watchChanges: true
-		onFileChanged: reload()
-
-		JsonAdapter {
-			id: adapter
-			property list<var> events: []
-		}
 	}
 
 	ColumnLayout {
@@ -76,17 +48,17 @@ DashboardWidget {
 					id: titleInput
 					anchors.fill: parent
 					anchors.margins: Config._.style.widget.margins
-					color: root.configuredColor("textColor", Config._.style.widget.fg)
+					color: root.textColor
 					font.family: Config._.font.family
 					font.pointSize: root.configuredTextSize()
 					selectByMouse: true
-					onTextChanged: root.newTitle = text
 					onAccepted: root.addEvent()
 
 					Text {
 						visible: titleInput.text.length === 0
 						text: "Event title…"
-						color: Config._.style.widget.outline
+						color: root.textColor
+						font.italic: true
 						font.family: Config._.font.family
 						font.pointSize: root.configuredTextSize()
 					}
@@ -94,28 +66,30 @@ DashboardWidget {
 			}
 
 			Rectangle {
-				Layout.preferredWidth: 130
+				Layout.preferredWidth: Math.min(whenPlaceholder.implicitWidth + Config._.style.widget.margins * 2 + 2, root.width * 0.6)
 				implicitHeight: whenInput.implicitHeight + Config._.style.widget.margins * 2
 				radius: Config._.style.widget.radius
 				color: Config._.style.widget.bg
-				border.color: Config._.style.widget.outline
+				border.color: root.whenInvalid ? Config._.style.widget.accent : Config._.style.widget.outline
 				border.width: Config._.style.widget.border
 
 				TextInput {
 					id: whenInput
 					anchors.fill: parent
 					anchors.margins: Config._.style.widget.margins
-					color: root.configuredColor("textColor", Config._.style.widget.fg)
+					color: root.textColor
 					font.family: Config._.font.family
 					font.pointSize: root.configuredTextSize()
 					selectByMouse: true
-					onTextChanged: root.newWhenText = text
+					onTextChanged: root.whenInvalid = false
 					onAccepted: root.addEvent()
 
 					Text {
+						id: whenPlaceholder
 						visible: whenInput.text.length === 0
 						text: "YYYY-MM-DD HH:MM"
-						color: Config._.style.widget.outline
+						color: root.textColor
+						font.italic: true
 						font.family: Config._.font.family
 						font.pointSize: root.configuredTextSize() - 2
 					}
@@ -138,6 +112,15 @@ DashboardWidget {
 			}
 		}
 
+		Text {
+			Layout.fillWidth: true
+			visible: root.whenInvalid
+			text: qsTr("Enter the date as YYYY-MM-DD HH:MM")
+			color: Config._.style.widget.accent
+			font.pointSize: root.configuredTextSize() - 2
+			wrapMode: Text.Wrap
+		}
+
 		ListView {
 			Layout.fillWidth: true
 			Layout.fillHeight: true
@@ -154,7 +137,7 @@ DashboardWidget {
 				height: Math.max(36, eventDetails.implicitHeight + 12)
 				radius: Config._.style.widget.radius
 				color: Config._.style.widget.bg
-				opacity: isPast ? 0.5 : 1
+				opacity: isPast ? 0.75 : 1
 
 				RowLayout {
 					anchors.fill: parent
@@ -169,7 +152,8 @@ DashboardWidget {
 						Text {
 							Layout.fillWidth: true
 							text: eventRow.modelData.title
-							color: root.configuredColor("textColor", Config._.style.widget.fg)
+							textFormat: Text.PlainText
+							color: root.textColor
 							font.family: Config._.font.family
 							font.pointSize: root.configuredTextSize()
 							elide: Text.ElideRight
@@ -177,7 +161,7 @@ DashboardWidget {
 						Text {
 							Layout.fillWidth: true
 							text: Config.formatDateTime(new Date(eventRow.modelData.when), Locale.ShortFormat)
-							color: Config._.style.widget.outline
+							color: root.textColor
 							font.family: Config._.font.family
 							font.pointSize: root.configuredTextSize() - 2
 						}
@@ -193,7 +177,7 @@ DashboardWidget {
 							anchors.margins: -4
 							hoverEnabled: true
 							cursorShape: Qt.PointingHandCursor
-							onClicked: root.deleteEvent(eventRow.modelData.id)
+							onClicked: EventStore.remove(eventRow.modelData.id)
 						}
 					}
 				}
