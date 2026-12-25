@@ -150,7 +150,8 @@ Item {
 				width: parent.width
 				spacing: 6
 				Repeater {
-					model: root.devices
+					// Keeps the rows of the devices that stay, along with an open menu.
+					model: ScriptModel { values: root.devices }
 					delegate: RowLayout {
 						required property var modelData
 						Layout.fillWidth: true
@@ -213,6 +214,8 @@ Item {
 								y: parent.height
 								x: parent.width - width
 								padding: Config._.style.widget.margins
+								// Moves it up where it would leave the panel.
+								margins: Config._.style.widget.margins
 
 								contentItem: ColumnLayout {
 									PanelButton {
