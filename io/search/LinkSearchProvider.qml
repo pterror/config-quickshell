@@ -12,6 +12,7 @@ Singleton {
 		.filter(label => /^[A-Z0-9-]+$/.test(label))
 		.map(label => label.toLowerCase()))
 
+	// From https://data.iana.org/TLD/tlds-alpha-by-domain.txt
 	FileView {
 		id: tldFile
 		path: Config.url("data/iana-tlds.txt")

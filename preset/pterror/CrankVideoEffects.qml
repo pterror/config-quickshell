@@ -1,6 +1,10 @@
 import QtQuick
 import qs.component
 
+// An example for `crankableVideo.effectsSource`, which can name any QML file whose root is an Item
+// with `required property QtObject video`. It can read `video.power.fraction` and
+// `video.power.remainingSeconds`, and `video.crankMoved(deltaDegrees)` reports each signed movement
+// of the crank.
 Item {
 	id: root
 	required property QtObject video

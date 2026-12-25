@@ -1,6 +1,9 @@
 import QtQuick
 import qs
 
+// Base of the launcher's search providers. SearchProviders loads every *SearchProvider.qml file in
+// providers/, and the settings window shows a switch for each. A provider sets `settingKey` and
+// `settingsLabel`, and implements search(query), which returns its results.
 QtObject {
 	required property string settingKey
 	required property string settingsLabel
