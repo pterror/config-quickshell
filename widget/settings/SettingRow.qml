@@ -119,14 +119,6 @@ ColumnLayout {
 			RowLayout {
 				spacing: root.theme.panel.margins
 
-				Rectangle {
-					visible: root.chosen
-					implicitWidth: 8
-					implicitHeight: 8
-					radius: 4
-					color: root.theme.accentFg
-				}
-
 				Label {
 					Layout.maximumWidth: Math.ceil(implicitWidth)
 					text: root.row.label

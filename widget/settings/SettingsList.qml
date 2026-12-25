@@ -14,7 +14,8 @@ Flickable {
 	property var groups: []
 	// Show every group open, as in search results.
 	property bool expandAll: false
-	property Component header
+	// Shown after the last group.
+	property Component footer
 	signal saved(bool success)
 
 	// The setting whose color picker is open.
@@ -47,13 +48,6 @@ Flickable {
 		id: content
 		width: root.width - 12
 		spacing: root.theme.panel.margins * 2
-
-		Loader {
-			Layout.fillWidth: true
-			visible: active
-			active: !!root.header
-			sourceComponent: root.header
-		}
 
 		Repeater {
 			model: ScriptModel {
@@ -148,6 +142,13 @@ Flickable {
 					}
 				}
 			}
+		}
+
+		Loader {
+			Layout.fillWidth: true
+			visible: active
+			active: !!root.footer
+			sourceComponent: root.footer
 		}
 	}
 }

@@ -213,26 +213,20 @@ Item {
 				root.undo = null
 			}
 
-			header: RowLayout {
+			footer: RowLayout {
 				readonly property var chosen: root.chosenPaths(list.section)
 				spacing: root.theme.style.panel.margins
 
-				UI.Text {
-					Layout.fillWidth: true
-					horizontalAlignment: Text.AlignLeft
-					wrapMode: Text.Wrap
-					text: parent.chosen.length ? qsTr("A dot marks what you've changed.") : qsTr("Everything here is at its default.")
-					theme: root.theme.style
-				}
+				Item { Layout.fillWidth: true }
 
 				PanelButton {
 					theme: root.theme.style
-					enabled: parent.chosen.length > 0
+					visible: parent.chosen.length > 0
 					text: qsTr("Reset all of %1").arg(list.section?.label ?? "")
 					onClicked: {
 						const fromKeyboard = visualFocus
 						root.resetSection(list.section)
-						// This button is disabled now.
+						// This button is hidden now.
 						if (fromKeyboard) undoBanner.focusAction()
 					}
 				}
