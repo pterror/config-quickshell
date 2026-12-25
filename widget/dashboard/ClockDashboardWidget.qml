@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls as QQC
 import Quickshell
 import Quickshell.Io
@@ -8,37 +7,49 @@ import qs.io
 import qs.component
 import qs
 
+// A clock made of fields, such as hours or a word, that can be edited as the text of a pattern
+// and dragged around. ClockLayout describes how they are saved. The parts of this widget are its
+// fields, named "line:index".
 DashboardWidget {
 	id: root
+	customizeText: true
+	customizeAlignment: true
+	partsMovable: true
 	contentMargins: 4
+	gripSpace: false
 	implicitWidth: 188
-	preferredContentHeight: Math.max(72, face.implicitHeight + contentMargins * 2)
-	minimumContentHeight: face.implicitHeight + contentMargins * 2
+	defaultTextSize: Math.max(...lines.map(line => ClockLayout.defaultSize(line.fields, themeSize)))
+	preferredContentHeight: Math.max(72, minimumContentHeight)
+	// Lines have some empty space of their own, which may take the place of the margins.
+	minimumContentHeight: contentMargins + Math.max(column.height,
+		...lineItems(freeLines).map(item => item.height))
+	// A line with sizes of its own needs its width. Others shrink to fit.
+	minimumContentWidth: Math.max(100, ...lineItems(columnLines).concat(lineItems(freeLines))
+		.filter(item => item.sized).map(item => Math.ceil(item.naturalWidth) + contentMargins * 2))
 
-	property int selectedLine: -1
-	property int selectedPart: -1
-	property int draggedLine: -1
-	property int dropLine: -1
-	property int dropPart: -1
-	property bool dropAsNewLine: false
-	property string editorMode: "clock"
-	property bool editorVisible: false
-	property int textEditLine: -2
-	property int textEditPart: -1
-	property Item textEditAnchor: null
-	readonly property bool editingTextOnClock: textEditLine >= -1
-	readonly property real textEditorHeight: Math.max(46,
-		(textEditor.item?.contentHeight ?? 0) + 2 * Config._.style.button.margins)
-	readonly property var lines: ClockLayout.readClockRows(settings)
-	readonly property var selectedField: lines[selectedLine]?.[selectedPart] ?? null
-	readonly property int fieldCount: lines.reduce((count, line) => count + line.length, 0)
+	readonly property real themeSize: Config._.style.widget.fontSize
+	readonly property var locale: typeof Config._.dateLocale === "string" ? Qt.locale(Config._.dateLocale)
+		: Config._.dateLocale ?? Qt.locale()
+	readonly property var systemFormats: ({
+		shortTime: locale.timeFormat(Locale.ShortFormat), longTime: locale.timeFormat(Locale.LongFormat),
+		shortDate: locale.dateFormat(Locale.ShortFormat), longDate: locale.dateFormat(Locale.LongFormat),
+	})
+	readonly property var lines: ClockLayout.readClockLines(settings, systemFormats)
+	// The lines with the edit in progress.
+	readonly property var shownLines: textEditing && editedText !== editedPattern.text ? editedLines().lines : lines
+
+	// The line being edited as text, which is a new one if there is none at this index.
+	property int editedLine: 0
+	property string editedText: ""
+	property var editedPattern: ({ text: "", known: [] })
+
+	// What is being dragged where, as { keys, target, x, y, marker }, or null.
+	property var _drag: null
+	readonly property bool draggingParts: !!_drag
 
 	readonly property string zoneLabel: timeZone ? timeZone.replace(/_/g, " ") : qsTr("Local time")
-	readonly property string clockLabel: (settings.label ?? "").trim()
-	readonly property int textAlignment: settings.alignment === "left" ? Text.AlignLeft
-		: settings.alignment === "right" ? Text.AlignRight : Text.AlignHCenter
+	readonly property string clockLabel: String(settings.label ?? "").trim()
 	readonly property string timeZone: settings.timeZone ?? ""
-	readonly property string dateFormat: settings.dateFormat ?? "off"
 	readonly property real zoneOffset: timeZone === "UTC" ? 0 : offsetMinutes
 	readonly property var zonedTime: timeZone && Number.isFinite(zoneOffset)
 		? new Date(Number(Time.time) + zoneOffset * Config._MIN_MS) : null
@@ -82,34 +93,6 @@ DashboardWidget {
 		}
 	}
 
-	function clockText(pattern = "", format = "") {
-		let time = Time.time
-		if (timeZone) {
-			if (!zonedTime) return "—"
-			time = new Date(2000, 0, 15, zonedTime.getUTCHours(), zonedTime.getUTCMinutes(), zonedTime.getUTCSeconds())
-		}
-		if (pattern) return Qt.formatTime(time, pattern)
-		if (format === "system") return Config.formatTime(time, Locale.ShortFormat)
-		if (settings.format === "custom") return Qt.formatTime(time, settings.timePattern?.trim() || "HH:mm:ss")
-		const seconds = settings.showSeconds === true
-		if (settings.format === "12h") return Qt.formatTime(time, seconds ? "h:mm:ss AP" : "h:mm AP")
-		if (settings.format === "24h") return Qt.formatTime(time, seconds ? "HH:mm:ss" : "HH:mm")
-		return Config.formatTime(time, seconds ? Locale.LongFormat : Locale.ShortFormat)
-	}
-
-	function dateText(pattern = "", format = "") {
-		let day = Time.time
-		if (timeZone) {
-			if (!zonedTime) return "—"
-			day = new Date(zonedTime.getUTCFullYear(), zonedTime.getUTCMonth(), zonedTime.getUTCDate(), 12)
-		}
-		if (pattern) return Qt.formatDate(day, pattern)
-		if (format) return Config.formatDate(day, format === "long" ? Locale.LongFormat : Locale.ShortFormat)
-		if (dateFormat === "custom") return Qt.formatDate(day, settings.datePattern?.trim() || "ddd, d MMM")
-		if (dateFormat === "iso") return Qt.formatDate(day, "yyyy-MM-dd")
-		return Config.formatDate(day, dateFormat === "long" ? Locale.LongFormat : Locale.ShortFormat)
-	}
-
 	function zoneText(field) {
 		if (field.alias?.trim()) return field.alias
 		if (field.format === "city") return zoneLabel.split("/").pop()
@@ -128,382 +111,412 @@ DashboardWidget {
 		return zoneLabel
 	}
 
-	function fieldText(field) {
-		switch (field.type) {
-		case "time": return clockText(field.pattern, field.format)
-		case "date": return dateText(field.pattern, field.format)
-		case "zone": return zoneText(field)
-		case "label": return clockLabel
-		default: return field.text ?? ""
+	function fieldText(field: var, lineIndex: int): string {
+		if (field.type === "zone") return zoneText(field)
+		if (field.type === "label") return clockLabel
+		if (field.type === "text") return field.text
+		if (timeZone && !zonedTime) return "—"
+		if (field.type === "date") {
+			const day = zonedTime ? new Date(zonedTime.getUTCFullYear(), zonedTime.getUTCMonth(), zonedTime.getUTCDate(), 12) : Time.time
+			return day.toLocaleString(locale, field.pattern)
 		}
+		const time = zonedTime ? new Date(2000, 0, 15, zonedTime.getUTCHours(), zonedTime.getUTCMinutes(), zonedTime.getUTCSeconds())
+			: Time.time
+		if (!/^h/.test(field.pattern)) return time.toLocaleString(locale, field.pattern)
+		const hours = showsTwelveHours(lineIndex) ? time.getHours() % 12 || 12 : time.getHours()
+		return String(hours).padStart(field.pattern.length, "0")
 	}
 
-	function writeLines(next) {
-		if (JSON.stringify(next) === JSON.stringify(lines)) return
-		const values = Object.assign({}, settings, { clockRows: next })
-		delete values.displayTemplate
-		Config.updateWidgetInstance(instanceId, { settings: values })
+	// As in Qt, `h` is a 12-hour clock if there is an AM or PM. That can be on another line, where
+	// it may have been dragged from this one.
+	function showsTwelveHours(lineIndex: int): bool {
+		const has = (line, pattern) => line.fields.some(field => field.type === "time" && pattern.test(field.pattern))
+		return has(shownLines[lineIndex], /^ap$/i)
+			|| shownLines.some(line => has(line, /^ap$/i) && !has(line, /^h/i))
 	}
 
-	function startTextEditing(lineIndex, partIndex, anchorItem = null, focus = true) {
-		textEditPart = partIndex
-		textEditAnchor = anchorItem
-		textEditLine = lineIndex
-		if (focus) focusTextEditor()
+	function lineItems(repeater: var): var {
+		const items = []
+		for (let index = 0; index < repeater.count; ++index) {
+			const item = repeater.itemAt(index)
+			if (item?.visible) items.push(item)
+		}
+		return items
 	}
 
-	function focusTextEditor() {
-		const editor = textEditor.item
-		if (!editor) return
-		editor.forceActiveFocus()
-		editor.cursorPosition = editor.length
+	function lineItem(index: int): var {
+		const item = shownLines[index]?.at ? freeLines.itemAt(index) : columnLines.itemAt(index)
+		return item?.visible ? item : null
 	}
 
-	function finishTextEditing(text, save) {
-		if (!editingTextOnClock) return
-		const line = textEditLine
-		const part = textEditPart
-		textEditLine = -2
-		textEditPart = -1
-		textEditAnchor = null
-		if (!save) return
-		if (line < 0) {
-			if (text.trim()) writeLines(lines.concat([[{ type: "text", text }]]))
+	function partKey(part: string): var {
+		const [line, index] = part.split(":").map(Number)
+		return { line, index }
+	}
+
+	function selectFields(keys: var) {
+		if (editing) editor.parts = keys.filter(key => shownLines[key.line]?.fields[key.index]?.text?.trim() !== "")
+			.map(key => key.line + ":" + key.index)
+	}
+
+	function partStyle(part: string): var {
+		const key = partKey(part)
+		return shownLines[key.line]?.fields[key.index] ?? ({})
+	}
+
+	function saveLines(next: var, preview = false) {
+		saveSettings({ clockRows: ClockLayout.writeClockRows(next), displayTemplate: undefined }, preview)
+	}
+
+	function savePartStyles(names: var, change: var, preview: bool) {
+		const saved = ClockLayout.readClockLines(_instance?.settings ?? {}, systemFormats)
+		saveLines(saved.map((line, lineIndex) => ({
+			at: line.at,
+			fields: line.fields.map((field, index) => {
+				if (!names.includes(lineIndex + ":" + index)) return field
+				const next = Object.assign({}, field, change)
+				for (const key of Object.keys(change)) if (next[key] === undefined) delete next[key]
+				return next
+			}),
+		})), preview)
+	}
+
+	function editTextAt(point: point, add: bool): bool {
+		const place = contentItem.mapFromItem(root, point)
+		const contains = item => {
+			const inner = item.mapFromItem(contentItem, place)
+			return inner.y >= 0 && inner.y < item.height && inner.x >= 0 && inner.x < item.width
+		}
+		const item = lineItems(freeLines).reverse().find(contains) ?? lineItems(columnLines).find(contains)
+		if (item) startTextEditing(item.index)
+		else if (add) startTextEditing(lines.length)
+		return !!item || add
+	}
+
+	function editPartText(part: string): bool {
+		startTextEditing(partKey(part).line)
+		return true
+	}
+
+	function startTextEditing(lineIndex: int) {
+		finishTextEditing()
+		const line = lines[lineIndex]
+		editedPattern = line ? ClockLayout.linePattern(line.fields, field => field.type === "label" ? clockLabel : zoneText(field))
+			: { text: "", known: [] }
+		editedLine = lineIndex
+		editedText = editedPattern.text
+		textEditing = true
+		input.text = editedText
+		input.forceActiveFocus()
+		input.cursorPosition = input.length
+	}
+
+	function editedLines(): var {
+		return ClockLayout.editLine(lines, editedLine, ClockLayout.parsePattern(editedText, editedPattern.known), themeSize)
+	}
+
+	function finishTextEditing() {
+		if (!textEditing) return
+		const changed = editedText !== editedPattern.text
+		const { lines: edited, first, count } = changed ? editedLines() : { lines, first: editedLine, count: lines[editedLine] ? 1 : 0 }
+		const kept = edited.filter(line => line.fields.length)
+		const fields = edited.slice(first, first + count).reduce((all, line) => all.concat(line.fields), [])
+		textEditing = false
+		if (changed && kept.length) saveLines(kept)
+		if (input.activeFocus) forceActiveFocus()
+		if (!kept.length) return
+		const keys = []
+		kept.forEach((line, lineIndex) => line.fields.forEach((field, index) => {
+			if (fields.includes(field)) keys.push({ line: lineIndex, index })
+		}))
+		selectFields(keys)
+	}
+
+	function dragParts(from: point, to: point) {
+		const keys = _drag?.keys ?? selectedParts.map(partKey)
+		const isDragged = (line, index) => keys.some(key => key.line === line && key.index === index)
+		const bounds = _drag?.bounds ?? fieldBounds(keys)
+		if (!bounds) return
+		const x = Math.max(-bounds.x, Math.min(to.x - from.x, contentItem.width - bounds.x - bounds.width))
+		const y = Math.max(-bounds.y, Math.min(to.y - from.y, contentItem.height - bounds.y - bounds.height))
+		const drag = { keys, bounds, x, y, marker: null, target: { at: {
+			x: (bounds.x + x) / Math.max(1, contentItem.width - bounds.width),
+			y: (bounds.y + y) / Math.max(1, contentItem.height - bounds.height),
+		} } }
+
+		const reach = 12
+		const free = lineItems(freeLines).filter(item => !shownLines[item.index].fields.every((field, index) => isDragged(item.index, index)))
+		const inColumn = lineItems(columnLines)
+		for (const item of free.concat(inColumn)) {
+			const rect = item.textRect(contentItem)
+			if (to.x < rect.x - reach || to.x > rect.x + rect.width + reach) continue
+			const edge = inColumn.includes(item) ? Math.min(rect.height / 4, 6) : 0
+			const isFirst = item === inColumn[0]
+			const isLast = item === inColumn[inColumn.length - 1]
+			const top = rect.y
+			const bottom = rect.y + rect.height
+			if (edge && (to.y >= top - (isFirst ? reach : 0) && to.y < top + edge
+				|| to.y > bottom - edge && to.y <= bottom + (isLast ? reach : 0))) {
+				const after = to.y > (top + bottom) / 2
+				drag.target = { newLine: after ? inColumn[inColumn.indexOf(item) + 1]?.index ?? lines.length : item.index }
+				drag.marker = Qt.rect(rect.x, after ? bottom - 1 : top - 1, rect.width, 2)
+				break
+			}
+			if (to.y < top || to.y > bottom) continue
+			let index = 0
+			let markerX = rect.x + rect.width
+			for (; index < item.fields.count; ++index) {
+				const part = item.fields.itemAt(index)
+				const left = part.mapToItem(contentItem, 0, 0).x
+				if (to.x < left + part.width * item.fit / 2) {
+					markerX = left
+					break
+				}
+			}
+			drag.target = { line: item.index, index }
+			drag.marker = Qt.rect(markerX - 1, top, 2, rect.height)
+			break
+		}
+		_drag = drag
+	}
+
+	function dropParts(cancel: bool) {
+		const drag = _drag
+		_drag = null
+		if (cancel || !drag) return
+		const moved = ClockLayout.moveFields(lines, drag.keys, drag.target, themeSize)
+		saveLines(moved.lines)
+		selectFields(moved.keys)
+	}
+
+	// The rectangle around fields, in the content's coordinates.
+	function fieldBounds(keys: var): var {
+		const rects = keys.map(key => lineItem(key.line)?.fields.itemAt(key.index)).filter(Boolean)
+			.map(item => item.mapToItem(contentItem, 0, 0, item.width, item.height))
+		if (!rects.length) return null
+		const left = Math.min(...rects.map(rect => rect.x))
+		const top = Math.min(...rects.map(rect => rect.y))
+		return Qt.rect(left, top, Math.max(...rects.map(rect => rect.x + rect.width)) - left,
+			Math.max(...rects.map(rect => rect.y + rect.height)) - top)
+	}
+
+	// Moves free lines by pixels. A field in a line moves past its neighbor instead.
+	function nudgeParts(x: real, y: real) {
+		const keys = selectedParts.map(partKey)
+		const places = lines.map((line, index) => line.at && keys.some(key => key.line === index) ? lineItem(index) : null)
+		if (places.some(Boolean)) {
+			const shifted = (value, change, room) => Math.max(0, Math.min(1, value + change / savedScale / Math.max(1, room)))
+			saveLines(lines.map((line, index) => places[index] ? { fields: line.fields, at: {
+				x: shifted(line.at.x, x, contentItem.width - places[index].width),
+				y: shifted(line.at.y, y, contentItem.height - places[index].height),
+			} } : line))
 			return
 		}
-
-		const field = lines[line]?.[part]
-		if (!field || text === fieldText(field)) return
-		const next = lines.map(row => row.slice())
-		next[line][part] = { type: "text", text }
-		writeLines(next)
+		if (keys.length !== 1 || !x) return
+		const [{ line, index }] = keys
+		const content = lines[line].fields.map((field, index) => ClockLayout.isSeparator(field) ? -1 : index).filter(index => index >= 0)
+		const place = content.indexOf(index) + (x < 0 ? -1 : 2)
+		if (place < 0 || place > content.length) return
+		const moved = ClockLayout.moveFields(lines, keys, { line, index: content[place] ?? lines[line].fields.length }, themeSize)
+		saveLines(moved.lines)
+		selectFields(moved.keys)
 	}
 
-	function openFieldOptions(anchor, lineIndex, partIndex) {
-		editorMode = lineIndex < 0 ? "add" : "field"
-		selectedLine = lineIndex
-		selectedPart = partIndex
-		settingsRequested(anchor)
+	function removeParts() {
+		const removed = ClockLayout.removeFields(lines, selectedParts.map(partKey), themeSize)
+		// A clock without fields would show the default ones.
+		if (!removed) return
+		saveLines(removed.lines)
+		selectFields([])
 	}
 
-	function addField(field) {
-		const next = lines.concat([[field]])
-		selectedLine = next.length - 1
-		selectedPart = 0
-		editorMode = "field"
-		writeLines(next)
+	function copyParts(): var {
+		const keys = selectedParts.map(partKey)
+		const fields = ClockLayout.copyFields(lines, keys)
+		const at = lines[keys[0]?.line]?.at
+		return at && fields.length ? ClockLayout.writeClockRows([{ fields, at }])[0] : fields
 	}
 
-	function updateField(patch) {
-		if (!selectedField) return
-		const next = lines.map(row => row.slice())
-		next[selectedLine][selectedPart] = Object.assign({}, selectedField, patch)
-		writeLines(next)
+	function pasteParts(fields: var) {
+		const [copied] = ClockLayout.readClockLines({ clockRows: [fields] }, systemFormats)
+		const at = copied.at ? { x: Math.min(1, copied.at.x + 0.08), y: Math.min(1, copied.at.y + 0.08) } : null
+		const last = selectedParts.map(partKey).sort((a, b) => a.line - b.line || a.index - b.index).pop()
+		const pasted = ClockLayout.pasteFields(lines, copied.fields, at, at ? null : last, themeSize)
+		saveLines(pasted.lines)
+		selectFields(pasted.keys)
 	}
 
-	function moveField(fromLine, fromPart, toLine, toPart, newLine) {
-		const selected = selectedField
-		const next = ClockLayout.moveClockField(lines, fromLine, fromPart, toLine, toPart, newLine)
-		if (selected) {
-			const line = next.findIndex(row => row.includes(selected))
-			selectedLine = line
-			selectedPart = next[line]?.indexOf(selected) ?? -1
-		}
-		writeLines(next)
-	}
-
-	function previewDrop(point) {
-		let index = 0
-		while (index + 1 < rows.count && point.y >= rows.itemAt(index).y + rows.itemAt(index).height) ++index
-		const row = rows.itemAt(index)
-		const margin = Math.min(row.height / 4, 5)
-		dropAsNewLine = point.y < row.y + margin || point.y > row.y + row.height - margin
-		dropLine = dropAsNewLine && point.y > row.y + row.height / 2 ? index + 1 : index
-		dropPart = 0
-		if (dropAsNewLine) return
-		while (dropPart < row.fields.count) {
-			const field = row.fields.itemAt(dropPart)
-			if (point.x < field.mapToItem(face, field.width / 2, 0).x) break
-			++dropPart
-		}
-	}
-
-	settingsComponent: Component {
-		ClockEditor {
-			zoneDirectory: root.zoneDirectory
-			mode: root.editorMode
-			field: root.selectedField
-			fieldText: field ? root.fieldText(field) : ""
-			canRemove: root.fieldCount > 1
-			Component.onCompleted: root.editorVisible = true
-			Component.onDestruction: if (root) root.editorVisible = false
-			onFieldAdded: field => root.addField(field)
-			onFieldUpdated: patch => root.updateField(patch)
-			onTextRequested: isNew => {
-				const line = isNew ? -1 : root.selectedLine
-				const part = isNew ? -1 : root.selectedPart
-				root.startTextEditing(line, part, rows.itemAt(line)?.fields.itemAt(part) ?? null, false)
-			}
-			onDismissed: if (root.editingTextOnClock) Qt.callLater(root.focusTextEditor)
-			onFieldRemoved: {
-				const next = ClockLayout.removeClockField(root.lines, root.selectedLine, root.selectedPart)
-				root.selectedLine = -1
-				root.selectedPart = -1
-				root.editorMode = "add"
-				root.writeLines(next)
-			}
-		}
-	}
-
-	onSettingsButtonClicked: {
-		editorMode = "clock"
-		selectedLine = -1
-		selectedPart = -1
-	}
+	settingsComponent: Component { ClockEditor { zoneDirectory: root.zoneDirectory } }
 
 	headerAction: Component {
 		HoverIcon {
-			id: addField
 			source: Config.iconUrl("flat/add.svg")
 			maxSize: 14
-			toolTip: qsTr("Add clock field")
+			toolTip: qsTr("Add a line")
 			Accessible.name: toolTip
-			onClicked: root.openFieldOptions(addField, -1, -1)
-		}
-	}
-
-	MouseArea {
-		anchors.fill: parent
-		enabled: !root.editingTextOnClock && !root.editorVisible
-		cursorShape: Qt.IBeamCursor
-		onDoubleClicked: root.startTextEditing(-1, -1)
-	}
-
-	Loader {
-		id: textEditor
-		parent: root.textEditAnchor ?? newTextSlot
-		anchors.fill: parent
-		active: root.editingTextOnClock
-		z: 4
-
-		sourceComponent: QQC.TextArea {
-			id: input
-			readonly property var original: root.lines[root.textEditLine]?.[root.textEditPart]
-			property bool hasFocusOnce: false
-			text: original ? root.fieldText(original) : ""
-			placeholderText: qsTr("Type on the clock")
-			Accessible.name: qsTr("Clock text")
-			selectByMouse: true
-			textFormat: TextEdit.PlainText
-			wrapMode: TextEdit.Wrap
-			padding: Config._.style.button.margins
-			color: Config._.style.widget.fg
-			font.family: Config._.font.family
-			font.pointSize: Config._.style.widget.fontSize
-			selectionColor: Config._.style.textSelection.bg
-			selectedTextColor: Config._.style.widget.fg
-
-			background: Rectangle {
-				radius: Config._.style.widget.radius
-				color: Config._.style.primaryBg
-				border.color: Config._.style.glass.borderHover
-				border.width: Config._.style.widget.border
-			}
-
-			onActiveFocusChanged: {
-				if (activeFocus) hasFocusOnce = true
-				else if (hasFocusOnce && root?.editingTextOnClock) root.finishTextEditing(text, true)
-			}
-
-			Keys.onPressed: event => {
-				if (event.key === Qt.Key_Escape) {
-					event.accepted = true
-					root.finishTextEditing(text, false)
-				} else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-					event.accepted = true
-					if (event.modifiers & Qt.ShiftModifier) {
-						const position = selectionStart
-						remove(selectionStart, selectionEnd)
-						insert(position, "\n")
-						cursorPosition = position + 1
-					} else root.finishTextEditing(text, true)
-				}
+			onClicked: {
+				root.editor.startEditing(root)
+				root.startTextEditing(root.lines.length)
 			}
 		}
 	}
 
-	ColumnLayout {
-		id: face
-		anchors.centerIn: parent
-		width: parent.width
-		spacing: 0
+	component ClockLine: Item {
+		id: line
+		required property int index
+		property bool free: false
+		readonly property var modelLine: root.shownLines[index]
+		readonly property alias fields: fieldItems
+		readonly property bool sized: modelLine?.fields.some(field => field.size !== undefined)
+			|| root.settings.textSize !== undefined
+		readonly property real fallbackSize: ClockLayout.defaultSize(modelLine?.fields ?? [], root.themeSize)
+		readonly property real naturalWidth: measure(item => item.reservedWidth, (sum, width) => sum + width)
+		readonly property real ascent: measure(item => item.baselineOffset, Math.max)
+		readonly property real naturalHeight: measure(item => ascent - item.baselineOffset + item.implicitHeight, Math.max)
+		// Scales the line down if it is too wide.
+		readonly property real fit: Math.min(1, root.contentItem.width / Math.max(1, naturalWidth))
+		// The room for the text field above the line while it is being edited.
+		readonly property real editorSpace: root.textEditing && root.editedLine === index ? input.height : 0
 
-		Repeater {
-			id: rows
-			model: root.lines
+		visible: !!modelLine && !!modelLine.at === free
+		implicitWidth: naturalWidth * fit
+		implicitHeight: naturalHeight * fit
 
-			Item {
-				id: line
-				required property int index
-				required property var modelData
-				readonly property int rowSize: modelData.length === 1
-					? (modelData[0].type === "time" ? 22 : Config._.style.widget.fontSize) : 16
-				readonly property var fieldValues: modelData.map(item => root.fieldText(item))
-				readonly property int textLines: fieldValues.reduce((count, value) =>
-					Math.max(count, value.split("\n").length), 1)
-				readonly property real textScale: rowMetrics.advanceWidth > width && width > 0
-					? width / rowMetrics.advanceWidth : 1
-				property alias fields: parts
+		function measure(size, combine) {
+			let result = 0
+			for (let index = 0; index < fieldItems.count; ++index) {
+				const item = fieldItems.itemAt(index)
+				if (item) result = combine(result, size(item))
+			}
+			return result
+		}
 
-				Layout.fillWidth: true
-				implicitHeight: Math.max(root.textEditLine === index ? root.textEditorHeight : 0,
-					lineMetrics.height + (textLines - 1) * lineMetrics.lineSpacing)
-				z: root.draggedLine === index ? 2 : 0
+		function textRect(target) {
+			return row.mapToItem(target, 0, 0, row.width, row.height)
+		}
 
-				TextMetrics {
-					id: rowMetrics
-					font.family: Config._.font.family
-					font.pointSize: line.rowSize
-					text: line.fieldValues.map(value => value.split("\n").reduce((longest, part) =>
-						part.length > longest.length ? part : longest, "")).join("")
-				}
+		Row {
+			id: row
+			y: line.editorSpace
+			x: line.free || root.settings.alignment === "left" ? 0
+				: root.settings.alignment === "right" ? line.width - width * line.fit : (line.width - width * line.fit) / 2
+			height: line.naturalHeight
+			scale: line.fit
+			transformOrigin: Item.TopLeft
 
-				FontMetrics {
-					id: lineMetrics
-					font: rowMetrics.font
-				}
+			Repeater {
+				id: fieldItems
+				model: line.visible ? line.modelLine.fields.length : 0
 
-				Row {
-					id: display
-					x: root.textAlignment === Text.AlignLeft ? 0 : root.textAlignment === Text.AlignRight
-						? parent.width - width : (parent.width - width) / 2
-					height: parent.height
+				WidgetText {
+					id: fieldItem
+					required property int index
+					readonly property var field: line.modelLine?.fields[index] ?? { type: "text", text: "" }
+					readonly property bool dragged: root._drag?.keys.some(key => key.line === line.index && key.index === index) ?? false
+					// The same while the digits change.
+					readonly property real reservedWidth: Math.max(metrics.advanceWidth, implicitWidth)
 
-					Repeater {
-						id: parts
-						model: line.modelData
+					widget: root
+					widgetPart: field.type === "text" && !field.text.trim() ? "" : line.index + ":" + index
+					defaultSize: root.configuredTextSize(line.fallbackSize)
+					defaultColor: Config._.style.panel.fg
+					textFormat: Text.PlainText
+					text: root.fieldText(field, line.index)
+					opacity: dragged ? 0.8 : 1
+					transform: Translate {
+						x: fieldItem.dragged ? root._drag.x / line.fit : 0
+						y: line.ascent - fieldItem.baselineOffset + (fieldItem.dragged ? root._drag.y / line.fit : 0)
+					}
 
-						Item {
-							id: field
-							required property int index
-							required property var modelData
-
-							readonly property bool textEditable: modelData.type === "text" || modelData.type === "label"
-							readonly property bool textEditing: root.textEditAnchor === field
-							width: Math.max(4, value.implicitWidth, textEditing
-								? Math.min(140, value.implicitWidth + Math.max(0, line.width - rowMetrics.advanceWidth * line.textScale)) : 0)
-							height: line.height
-							z: fieldDrag.active ? 1 : 0
-							activeFocusOnTab: true
-							Accessible.role: Accessible.Button
-							Accessible.name: value.text.trim() || qsTr("Clock text")
-							readonly property bool selected: root.editorMode === "field"
-								&& root.editorVisible && root.selectedLine === line.index && root.selectedPart === index
-
-							function edit(contextual = false) {
-								if (textEditable && !contextual && !root.editorVisible)
-									root.startTextEditing(line.index, field.index, field)
-								else root.openFieldOptions(field, line.index, field.index)
-							}
-
-							transform: Translate {
-								x: fieldDrag.active ? fieldDrag.activeTranslation.x : 0
-								y: fieldDrag.active ? fieldDrag.activeTranslation.y : 0
-							}
-
-							Rectangle {
-								anchors.fill: parent
-								radius: Config._.style.widget.radius
-								color: field.selected || mouse.containsMouse || fieldDrag.active
-									? Config._.style.widget.hoverBg : "transparent"
-								border.color: Config._.style.widget.outline
-								border.width: Config._.style.widget.border
-								opacity: root.controlsVisible || root.editorVisible ? 1 : 0
-
-								Behavior on opacity {
-									enabled: !Config._.reducedMotion
-									NumberAnimation { duration: Config._.style.button.animationDuration }
-								}
-							}
-
-							Text {
-								id: value
-								anchors.centerIn: parent
-								color: Config._.style.panel.fg
-								font.family: Config._.font.family
-								font.pointSize: Math.max(5, line.rowSize * line.textScale)
-								textFormat: Text.PlainText
-								text: root.fieldText(field.modelData)
-							}
-
-							MouseArea {
-								id: mouse
-								anchors.fill: parent
-								hoverEnabled: true
-								enabled: !field.textEditing
-								acceptedButtons: Qt.LeftButton | Qt.RightButton
-								cursorShape: fieldDrag.active ? Qt.ClosedHandCursor : field.textEditable ? Qt.IBeamCursor : Qt.OpenHandCursor
-								onClicked: event => field.edit(event.button === Qt.RightButton)
-							}
-
-							Keys.onPressed: event => {
-								if ([Qt.Key_F2, Qt.Key_Return, Qt.Key_Space].includes(event.key)) {
-									field.edit()
-									event.accepted = true
-								}
-							}
-
-							DragHandler {
-								id: fieldDrag
-								target: null
-								enabled: !root.editingTextOnClock
-								onActiveTranslationChanged: if (active) root.previewDrop(face.mapFromItem(null, centroid.scenePosition))
-								onActiveChanged: {
-									if (active) {
-										root.draggedLine = line.index
-										root.dropLine = -1
-									} else if (root.draggedLine === line.index) {
-										const targetLine = root.dropLine
-										const targetPart = root.dropPart
-										const asNewLine = root.dropAsNewLine
-										root.draggedLine = -1
-										root.dropLine = -1
-										root.moveField(line.index, field.index, targetLine, targetPart, asNewLine)
-									}
-								}
-							}
-						}
+					TextMetrics {
+						id: metrics
+						font: fieldItem.font
+						text: fieldItem.text.replace(/\d/g, "0")
 					}
 				}
+			}
+		}
+	}
 
-				Rectangle {
-					visible: root.draggedLine >= 0 && !root.dropAsNewLine && root.dropLine === line.index
-					x: display.x + (parts.itemAt(root.dropPart)?.x ?? display.width)
-					width: 2
-					height: parent.height
-					color: Config._.style.panel.accent
-					z: 3
-				}
+	Column {
+		id: column
+		anchors.verticalCenter: parent.verticalCenter
+		width: parent.width
 
+		Repeater {
+			id: columnLines
+			model: root.shownLines.length
+
+			ClockLine {
+				width: column.width
+				height: implicitHeight + editorSpace
 			}
 		}
 
+		// The text field for a new line, or for one with nothing in it yet.
 		Item {
-			id: newTextSlot
-			visible: root.textEditLine === -1
-			Layout.fillWidth: true
-			Layout.preferredHeight: root.textEditorHeight
+			visible: root.textEditing && !root.lineItem(root.editedLine)
+			width: column.width
+			height: input.height
 		}
+	}
 
-		Rectangle {
-			parent: face.parent
-			visible: root.draggedLine >= 0 && root.dropAsNewLine
-			x: face.x
-			y: face.y + (root.dropLine < rows.count ? rows.itemAt(root.dropLine)?.y ?? 0 : face.height)
-			width: face.width
-			height: 1
-			color: Config._.style.panel.accent
-			z: 3
+	Repeater {
+		id: freeLines
+		model: root.shownLines.length
+
+		ClockLine {
+			free: true
+			z: 1
+			width: implicitWidth
+			height: implicitHeight
+			x: (modelLine?.at?.x ?? 0) * (root.contentItem.width - width)
+			y: (modelLine?.at?.y ?? 0) * (root.contentItem.height - height)
+		}
+	}
+
+	Rectangle {
+		visible: !!root._drag?.marker
+		x: root._drag?.marker?.x ?? 0
+		y: root._drag?.marker?.y ?? 0
+		z: 2
+		width: root._drag?.marker?.width ?? 0
+		height: root._drag?.marker?.height ?? 0
+		color: Config._.style.selection.outline
+	}
+
+	QQC.TextArea {
+		id: input
+		readonly property var line: root.textEditing ? root.lineItem(root.editedLine) : null
+		readonly property bool aboveFreeLine: line?.free ?? false
+		visible: root.textEditing
+		z: 3
+		width: aboveFreeLine ? Math.min(root.contentItem.width, Math.max(120, line.width)) : root.contentItem.width
+		x: aboveFreeLine ? Math.min(line.x, root.contentItem.width - width) : 0
+		y: aboveFreeLine ? (line.y >= height ? line.y - height : line.y + line.height)
+			: column.y + (line ? line.y : column.height - height)
+		placeholderText: qsTr("hh:mm, ddd d MMM, or words")
+		Accessible.name: qsTr("Clock line")
+		selectByMouse: true
+		textFormat: TextEdit.PlainText
+		wrapMode: TextEdit.Wrap
+		padding: Config._.style.button.margins
+		color: Config._.style.widget.fg
+		placeholderTextColor: Config._.style.secondaryFg
+		font.family: Config._.font.family
+		font.pointSize: Config._.style.widget.fontSize
+		selectionColor: Config._.style.textSelection.bg
+		selectedTextColor: Config._.style.widget.fg
+		background: PanelSurface { radius: theme.widget.radius }
+
+		onTextChanged: if (root.textEditing) root.editedText = text
+		onActiveFocusChanged: if (!activeFocus) root.finishTextEditing()
+
+		Keys.onPressed: event => {
+			const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+			if (event.key !== Qt.Key_Escape && (!enter || event.modifiers & Qt.ShiftModifier)) return
+			event.accepted = true
+			root.finishTextEditing()
 		}
 	}
 }

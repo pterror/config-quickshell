@@ -69,16 +69,8 @@ ColumnLayout {
 				text: field.value ?? ""
 				placeholderText: field.modelData.placeholder ?? ""
 				Accessible.name: field.modelData.label
-				validator: RegularExpressionValidator {
-					regularExpression: field.modelData.type === "color" ? /#(?:[\da-fA-F]{6}|[\da-fA-F]{8})|/
-						: field.modelData.type === "size" ? /(?:[6-9]|[1-4]\d|50)?/ : /.*/
-				}
-				function settingValue(value) {
-					return value && field.modelData.type === "size" ? Number(value) : value
-				}
-
-				onTextEdited: if (acceptableInput) root.settingPreviewed(field.modelData.key, settingValue(text))
-				onEditingFinished: if (acceptableInput) root.settingChanged(field.modelData.key, settingValue(text.trim()))
+				onTextEdited: root.settingPreviewed(field.modelData.key, text)
+				onEditingFinished: root.settingChanged(field.modelData.key, text.trim())
 			}
 		}
 	}

@@ -64,6 +64,13 @@ ColumnLayout {
 		list.positionViewAtIndex(list.currentIndex, ListView.Contain)
 	}
 
+	// Also types `text` at the end.
+	function focusSearch(text: string) {
+		if (settingsOpen) closeSettings()
+		query.forceActiveFocus()
+		if (text) query.insert(query.length, text)
+	}
+
 	Component.onCompleted: {
 		if (focusOnOpen) query.forceActiveFocus()
 		WindowIndex.refetchClients()
@@ -93,6 +100,12 @@ ColumnLayout {
 			onAccepted: root.run(list.currentIndex)
 			Keys.onUpPressed: root.moveSelection(-1)
 			Keys.onDownPressed: root.moveSelection(1)
+			// With nothing left to undo here, undo what was last done to a widget.
+			Keys.onPressed: event => {
+				const redo = event.matches(StandardKey.Redo) || event.key === Qt.Key_Y && event.modifiers === Qt.ControlModifier
+				if (redo && !canRedo) event.accepted = Config.widgetHistory.redo()
+				else if (event.matches(StandardKey.Undo) && !canUndo) event.accepted = Config.widgetHistory.undo()
+			}
 			Keys.onEscapePressed: {
 				clear()
 				root.dismissed()

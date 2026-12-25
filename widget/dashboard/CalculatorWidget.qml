@@ -10,9 +10,10 @@ import qs
 DashboardWidget {
 	id: root
 	implicitWidth: 260
-	minimumContentWidth: implicitWidth
+	customizeText: true
+	minimumContentWidth: Math.max(implicitWidth, content.implicitWidth + 2 * contentMargins)
 	minimumContentHeight: preferredContentHeight
-	preferredContentHeight: 332
+	preferredContentHeight: Math.max(332, content.implicitHeight + 2 * contentMargins)
 
 	property string expression: ""
 	property string resultText: ""
@@ -115,6 +116,15 @@ DashboardWidget {
 		root.hasError = false
 	}
 
+	// Typing works while the calculator is selected.
+	function handleKey(event: var): bool {
+		if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.text === "=") evaluate()
+		else if (event.key === Qt.Key_Backspace) backspace()
+		else if (/^[0-9.()+\-*\/^!%]$/.test(event.text)) append(event.text)
+		else return false
+		return true
+	}
+
 	function buttonText(entry: var): string {
 		switch (entry.label) {
 		case "/": return "÷"
@@ -124,44 +134,63 @@ DashboardWidget {
 		}
 	}
 
+	FontMetrics {
+		id: historyMetrics
+		font.family: Config._.font.family
+		font.pointSize: Math.max(root.partSize("history", root.configuredTextSize() - 2),
+			root.partSize("historyResults", root.configuredTextSize() - 2))
+	}
+
 	ColumnLayout {
+		id: content
 		anchors.fill: parent
 		spacing: Config._.style.widget.margins
 
 		Rectangle {
 			Layout.fillWidth: true
-			implicitHeight: 78
+			implicitHeight: Math.max(78, screen.implicitHeight + 16)
 			radius: Config._.style.widget.radius
 			color: Config._.style.widget.bg
 			border.color: Config._.style.widget.outline
 			border.width: Config._.style.widget.border
 
 			ColumnLayout {
+				id: screen
 				anchors.fill: parent
 				anchors.margins: 8
 				spacing: 2
 
-				Text {
+				WidgetText {
+					widget: root
+					widgetPart: "expression"
+					defaultSize: root.configuredTextSize() - 1
+					defaultColor: Config._.style.widget.outline
 					Layout.fillWidth: true
+					Layout.minimumWidth: 0
+					Layout.preferredWidth: 0
 					horizontalAlignment: Text.AlignRight
-					color: Config._.style.widget.outline
-					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize - 1
 					elide: Text.ElideLeft
 					text: root.expressionPreview.length > 0
 						? root.expressionPreview
 						: (!root.hasError ? root.livePreview : "")
 				}
 
-				Text {
+				WidgetText {
+					widget: root
+					widgetPart: "result"
+					defaultSize: root.configuredTextSize() + 8
 					Layout.fillWidth: true
+					Layout.minimumWidth: 0
+					Layout.preferredWidth: 0
 					horizontalAlignment: Text.AlignRight
-					color: root.hasError ? "#ff8080" : Config._.style.widget.fg
-					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize + 8
 					font.bold: true
 					elide: Text.ElideLeft
 					text: root.displayText
+
+					Binding on color {
+						when: root.hasError
+						value: "#ff8080"
+					}
 				}
 			}
 		}
@@ -204,8 +233,10 @@ DashboardWidget {
 				]
 				CalculatorButton {
 					required property var modelData
+					widget: root
+					widgetPart: "keys"
 					Layout.fillWidth: true
-					Layout.preferredHeight: 28
+					Layout.preferredHeight: Math.max(28, implicitHeight - 12)
 					text: modelData.label
 					operatorButton: true
 					onClicked: root.append(modelData.insert)
@@ -245,6 +276,8 @@ DashboardWidget {
 				]
 				CalculatorButton {
 					required property var modelData
+					widget: root
+					widgetPart: "keys"
 					Layout.fillWidth: true
 					Layout.fillHeight: true
 					text: root.buttonText(modelData)
@@ -264,7 +297,7 @@ DashboardWidget {
 
 		ListView {
 			Layout.fillWidth: true
-			Layout.preferredHeight: root.history.length > 0 ? 44 : 0
+			Layout.preferredHeight: root.history.length > 0 ? 2 * historyMetrics.height + 14 : 0
 			clip: true
 			visible: root.history.length > 0
 			model: root.history
@@ -273,26 +306,28 @@ DashboardWidget {
 				id: historyRow
 				required property var modelData
 				width: ListView.view.width
-				height: 22
+				height: historyMetrics.height + 7
 				color: historyArea.containsMouse ? Config._.style.widget.hoverBg : "transparent"
 
 				RowLayout {
 					anchors.fill: parent
 					anchors.margins: 2
 
-					Text {
+					WidgetText {
+						widget: root
+						widgetPart: "history"
+						defaultSize: root.configuredTextSize() - 2
+						defaultColor: Config._.style.widget.outline
 						Layout.fillWidth: true
+						Layout.preferredWidth: 0
 						text: historyRow.modelData.expr
-						color: Config._.style.widget.outline
-						font.family: Config._.font.family
-						font.pointSize: Config._.style.widget.fontSize - 2
 						elide: Text.ElideLeft
 					}
-					Text {
+					WidgetText {
+						widget: root
+						widgetPart: "historyResults"
+						defaultSize: root.configuredTextSize() - 2
 						text: "= " + root.formatResult(historyRow.modelData.result)
-						color: Config._.style.widget.fg
-						font.family: Config._.font.family
-						font.pointSize: Config._.style.widget.fontSize - 2
 					}
 				}
 

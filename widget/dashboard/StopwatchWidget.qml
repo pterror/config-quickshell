@@ -16,12 +16,13 @@ DashboardWidget {
 	// Saved with the size it belongs to.
 	readonly property int lapRowsAtResize: _instance?.lapRowsAtResize ?? 0
 	extraHeightAfterResize: Math.max(0, lapRowsHeight(visibleLapRows) - lapRowsHeight(lapRowsAtResize))
-	minimumContentWidth: implicitWidth
+	defaultTextSize: 21
+	minimumContentWidth: Math.max(implicitWidth, Math.max(elapsedLabel.implicitWidth, buttons.implicitWidth) + 2 * contentMargins)
 	minimumContentHeight: controlsHeight + contentMargins * 2
 		+ (visibleLapRows > 0 ? content.spacing + lapRowHeight : 0)
 	preferredContentHeight: Math.max(92, controlsHeight + contentMargins * 2)
 		+ lapRowsHeight(visibleLapRows)
-	onResizeCommitted: Config.updateWidgetInstance(instanceId, { lapRowsAtResize: visibleLapRows })
+	resizeExtras: ({ lapRowsAtResize: visibleLapRows })
 
 	readonly property var stopwatch: TimerStore.stopwatch(instanceId)
 	readonly property bool running: stopwatch.startedAt > 0
@@ -37,7 +38,8 @@ DashboardWidget {
 
 	function reset() {
 		TimerStore.resetStopwatch(instanceId)
-		if (lapRowsAtResize > 0) Config.updateWidgetInstance(instanceId, { lapRowsAtResize: 0 })
+		if (lapRowsAtResize > 0) Config.widgetHistory.ignore(() =>
+			Config.updateWidgetInstance(instanceId, { lapRowsAtResize: 0 }))
 	}
 
 	function formatMs(ms: real): string {
@@ -52,7 +54,7 @@ DashboardWidget {
 	FontMetrics {
 		id: lapMetrics
 		font.family: Config._.font.family
-		font.pointSize: root.configuredTextSize() - 1
+		font.pointSize: root.partSize("laps", root.configuredTextSize(Config._.style.widget.fontSize) - 1)
 	}
 
 	Timer {
@@ -67,13 +69,12 @@ DashboardWidget {
 		anchors.fill: parent
 		spacing: 4
 
-		Text {
+		WidgetText {
 			id: elapsedLabel
-			Layout.alignment: Qt.AlignHCenter
+			widget: root
+			widgetPart: "time"
+			defaultColor: Config._.style.panel.fg
 			text: root.formatMs(root.elapsedMs)
-			color: root.configuredColor("textColor", Config._.style.panel.fg)
-			font.family: Config._.font.family
-			font.pointSize: root.configuredTextSize(21)
 			font.bold: true
 		}
 
@@ -83,15 +84,21 @@ DashboardWidget {
 			spacing: 4
 
 			StopwatchButton {
+				widget: root
+				widgetPart: "buttons"
 				text: root.running ? "Stop" : "Start"
 				onClicked: root.running ? TimerStore.stopStopwatch(root.instanceId) : TimerStore.startStopwatch(root.instanceId)
 			}
 			StopwatchButton {
+				widget: root
+				widgetPart: "buttons"
 				text: "Lap"
 				enabled: root.running
 				onClicked: TimerStore.lapStopwatch(root.instanceId)
 			}
 			StopwatchButton {
+				widget: root
+				widgetPart: "buttons"
 				text: "Reset"
 				enabled: !root.running
 				onClicked: root.reset()
@@ -119,16 +126,20 @@ DashboardWidget {
 				width: ListView.view.width
 				height: root.lapRowHeight
 
-				Text {
+				WidgetText {
+					widget: root
+					widgetPart: "lapNumbers"
+					defaultSize: lapMetrics.font.pointSize
+					defaultColor: Config._.style.panel.accent
 					text: "#" + (lapRow.ListView.view.count - lapRow.index)
-					color: Config._.style.panel.accent
-					font: lapMetrics.font
 				}
 				Item { Layout.fillWidth: true }
-				Text {
+				WidgetText {
+					widget: root
+					widgetPart: "laps"
+					defaultSize: root.configuredTextSize(Config._.style.widget.fontSize) - 1
+					defaultColor: Config._.style.panel.fg
 					text: root.formatMs(lapRow.modelData)
-					color: root.configuredColor("textColor", Config._.style.panel.fg)
-					font: lapMetrics.font
 				}
 			}
 		}

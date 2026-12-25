@@ -5,12 +5,16 @@ Rectangle {
 	id: root
 
 	property alias text: label.text
+	property alias widget: label.widget
+	property alias widgetPart: label.widgetPart
+	property alias defaultSize: label.defaultSize
+	property alias defaultColor: label.defaultColor
 	property bool emphasize: false
 	property bool operatorButton: false
 	signal clicked()
 
-	implicitWidth: 48
-	implicitHeight: 40
+	implicitWidth: Math.max(48, label.implicitWidth + 8)
+	implicitHeight: Math.max(40, label.implicitHeight + 4)
 	radius: Config._.style.button.radius
 	color: emphasize
 		? Config._.style.panel.accent
@@ -22,12 +26,11 @@ Rectangle {
 	border.color: emphasize ? Config._.style.panel.accent : Config._.style.button.outline
 	border.width: Config._.style.button.border
 
-	Text {
+	WidgetText {
 		id: label
 		anchors.centerIn: parent
-		color: emphasize ? Config._.style.panel.bg : Config._.style.button.fg
-		font.family: Config._.font.family
-		font.pointSize: Config._.style.widget.fontSize + 1
+		defaultColor: root.emphasize ? Config._.style.panel.bg : Config._.style.button.fg
+		defaultSize: (widget?.configuredTextSize() ?? Config._.style.widget.fontSize) + 1
 	}
 
 	MouseArea {

@@ -2,7 +2,7 @@ import QtQuick
 import qs.component
 import qs.io
 
-Text {
+WidgetText {
 	id: root
 	property bool lowercase: false
 	property bool showApplication: false

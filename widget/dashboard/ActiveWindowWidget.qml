@@ -7,6 +7,7 @@ DashboardWidget {
 	id: root
 	implicitWidth: 260
 	preferredContentHeight: Math.max(title.implicitHeight + contentMargins * 2, 40)
+	minimumContentHeight: preferredContentHeight
 	customizeText: true
 	settingsFields: [
 		{ key: "showApplication", label: qsTr("Show application ID"), type: "toggle" },
@@ -20,7 +21,7 @@ DashboardWidget {
 		showApplication: root.settings.showApplication === true
 		lowercase: root.settings.lowercase === true
 		placeholder: qsTr("No active window")
-		font.pointSize: root.configuredTextSize()
-		color: root.configuredColor("textColor", Config._.style.widget.fg)
+		widget: root
+		widgetPart: "title"
 	}
 }

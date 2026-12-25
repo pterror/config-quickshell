@@ -7,14 +7,29 @@ import qs
 
 DashboardWidget {
 	id: root
+	customizeText: true
 	implicitWidth: 224
 	preferredContentHeight: Math.max(tray.implicitHeight, emptyLabel.implicitHeight) + contentMargins * 2
-	settingsFields: [
-		{ key: "iconSize", label: qsTr("Icon size (px)"), type: "size", placeholder: qsTr("Theme default") },
-	]
+	minimumContentHeight: preferredContentHeight
+	minimumContentWidth: 60
 
-	Text {
+	// The icons have a size, in pixels, but no color.
+	function partStyle(part: string): var {
+		return part === "icons" ? { size: settings.iconSize } : ({})
+	}
+
+	function savePartStyles(names: var, change: var, preview: bool) {
+		if (names.includes("icons") && "size" in change) saveSettings({ iconSize: change.size }, preview)
+	}
+
+	// The icons open their own menus.
+	function ownsRightClick(point: point): bool {
+		return !editing && tray.contains(tray.mapFromItem(root, point))
+	}
+
+	WidgetText {
 		id: emptyLabel
+		widget: root
 		anchors.centerIn: parent
 		visible: SystemTray.items.values.length === 0
 		text: qsTr("No tray items")
@@ -43,12 +58,19 @@ DashboardWidget {
 			width: implicitWidth
 			height: implicitHeight
 			anchors.verticalCenter: parent.verticalCenter
-			iconSize: root.settings.iconSize >= 6 && root.settings.iconSize <= 50
-				? Number(root.settings.iconSize) : Config._.style.trayStatus.iconSize
+			readonly property string widgetPart: "icons"
+			readonly property real defaultSize: Config._.style.trayStatus.iconSize
+			iconSize: root.partSize(widgetPart, defaultSize)
 			fitMenuInWindow: true
 			anchorWindow: root.QsWindow.window
 			anchorItem: anchorWindow?.contentItem ?? null
 			extraGrabWindows: anchorWindow ? [anchorWindow] : []
+		}
+
+		PartOutline {
+			anchors.fill: tray
+			widget: root
+			part: tray.widgetPart
 		}
 	}
 }

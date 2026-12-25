@@ -10,28 +10,33 @@ DashboardWidget {
 	implicitWidth: 256
 	minimumContentWidth: implicitWidth
 	minimumContentHeight: preferredContentHeight
-	preferredContentHeight: 126
+	preferredContentHeight: Math.max(126, content.implicitHeight + 2 * contentMargins)
 	readonly property var player: Config.mpris.currentPlayer
 
 	ColumnLayout {
+		id: content
 		anchors.fill: parent
 		spacing: 4
 
-		Text {
+		WidgetText {
+			widget: root
+			widgetPart: "title"
+			defaultColor: Config._.style.panel.fg
 			Layout.fillWidth: true
 			text: root.player?.trackTitle || qsTr("No media playing")
-			color: root.configuredColor("textColor", Config._.style.panel.fg)
-			font.pointSize: root.configuredTextSize()
 			font.bold: true
+			textFormat: Text.PlainText
 			elide: Text.ElideRight
 		}
 
-		Text {
+		WidgetText {
+			widget: root
+			widgetPart: "artist"
+			defaultColor: Config._.style.panel.fg
 			Layout.fillWidth: true
 			visible: !!text
 			text: root.player?.trackArtist ?? ""
-			color: root.configuredColor("textColor", Config._.style.panel.fg)
-			font.pointSize: root.configuredTextSize()
+			textFormat: Text.PlainText
 			elide: Text.ElideRight
 		}
 

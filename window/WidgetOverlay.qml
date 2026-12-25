@@ -86,7 +86,17 @@ Item {
 					settingsPopup.open()
 				}
 
+				function findWidget(instanceId) {
+					const manager = managerLoader.item
+					return widgetItemsById[instanceId] ?? (manager?.instanceId === instanceId ? manager : null)
+				}
+
+				function focusSearch(text = "") {
+					if (presenting) presentationLoader.item?.focusSearch?.(text)
+				}
+
 				onPresentingChanged: if (!presenting) {
+					widgetEditor.clear()
 					pickerOpen = false
 					settingsPopup?.close()
 				}
@@ -128,6 +138,8 @@ Item {
 					Region { item: managerLoader.item }
 					Region { item: addButton.visible ? addButton : null }
 					Region { item: widgetPicker.enabled ? widgetPicker : null }
+					Region { item: widgetEditor.regions[0] }
+					Region { item: widgetEditor.regions[1] }
 					Region { item: settingsPopup.visible ? settingsPopup.background : null }
 					Region { item: settingsPopup.visible ? settingsLoader.item?.dropdownSurface ?? null : null }
 				}
@@ -136,20 +148,37 @@ Item {
 					id: canvas
 					anchors.fill: parent
 					focus: true
-					Keys.onEscapePressed: event => {
-						if (window.pickerOpen) window.pickerOpen = false
-						else if (window.presenting) root.dismissRequested()
+					Keys.onPressed: event => {
+						event.accepted = true
+						if (widgetEditor.handleKey(event)) return
+						const command = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)
+						if (event.key === Qt.Key_Escape && window.pickerOpen) window.pickerOpen = false
+						else if (event.key === Qt.Key_Escape && window.presenting) root.dismissRequested()
+						// Typing goes to the search field unless something else has the keyboard.
+						else if (canvas.activeFocus && window.presenting && !command && /^[^\x00-\x1f\x7f]+$/.test(event.text))
+							window.focusSearch(event.text)
 						else event.accepted = false
+					}
+					Window.onActiveFocusItemChanged: {
+						for (let item = Window.activeFocusItem; item; item = item.parent)
+							if (item === presentationLoader) widgetEditor.clear()
 					}
 
 					MouseArea {
 						anchors.fill: parent
 						z: -2
 						enabled: window.presenting
+						// Settled on the press, which already closes a popup.
+						property bool popupOpen: false
+						onPressed: popupOpen = settingsPopup.visible || widgetEditor.menuOpen
 						onClicked: {
-							if (settingsPopup.visible) settingsPopup.close()
+							if (popupOpen) settingsPopup.close()
 							else if (window.pickerOpen) window.pickerOpen = false
-							else root.dismissRequested()
+							else if (widgetEditor.selectedIds.length || canvas.activeFocus) {
+								widgetEditor.clear()
+								canvas.forceActiveFocus()
+								window.focusSearch()
+							} else root.dismissRequested()
 						}
 					}
 
@@ -164,6 +193,8 @@ Item {
 							const manager = item
 							manager.instanceId = Qt.binding(() => instance?.id ?? "")
 							manager.widgetType = "WidgetPaletteWidget"
+							manager.editor = widgetEditor
+							manager.settingsRequested.connect(anchorItem => window.openSettings(manager, anchorItem))
 							manager.index = Qt.binding(() => Config._widgetInstancesArray().findIndex(entry => entry.id === manager.instanceId))
 							manager.revealOverlayOnAdd = Qt.binding(() => !window.presenting)
 							manager.excludedWidgetTypes = Qt.binding(() =>
@@ -190,6 +221,8 @@ Item {
 						anchors.right: parent.right
 						anchors.bottom: parent.bottom
 						anchors.margins: 16
+						// Clear of the bottom bar, whose network rates are in the same corner.
+						anchors.bottomMargin: Config._.style.hBar.height + window.style.panel.margins
 						active: window.pickerOpen || activeFocus
 						Accessible.name: pickerLabel.text
 						onClicked: window.pickerOpen = !window.pickerOpen
@@ -207,7 +240,7 @@ Item {
 						anchors.bottom: addButton.top
 						anchors.bottomMargin: window.style.panel.margins
 						width: Math.max(0, Math.min(380, canvas.width - 32))
-						height: Math.max(0, Math.min(360, canvas.height - addButton.height - 48))
+						height: Math.max(0, Math.min(360, addButton.y - 32))
 						enabled: addButton.visible && window.pickerOpen
 						active: enabled || opacity > 0
 						opacity: enabled ? 1 : 0
@@ -231,13 +264,8 @@ Item {
 						onEnabledChanged: if (enabled) item?.focusSearch()
 						onLoaded: if (enabled) item.focusSearch()
 
-						sourceComponent: Rectangle {
+						sourceComponent: PanelSurface {
 							function focusSearch() { palette.focusSearch() }
-
-							radius: window.style.panel.radius
-							color: window.style.panel.bg
-							border.color: window.style.panel.outline
-							border.width: window.style.widget.border
 
 							MouseArea { anchors.fill: parent }
 							WidgetPalette {
@@ -252,18 +280,22 @@ Item {
 							}
 						}
 					}
+
+					WidgetEditor {
+						id: widgetEditor
+						anchors.fill: parent
+						z: 5
+						findWidget: id => window.findWidget(id)
+						idleFocus: canvas
+						onExited: window.focusSearch()
+					}
 				}
 
 				PanelPopup {
 					id: settingsPopup
 					function savePreview(changes = {}) {
-						if (!widget) return
-						if (!Object.keys(widget.settingsPreview).length
-							&& Object.keys(changes).every(key => widget.settings[key] === changes[key])) return
-						Config.updateWidgetInstance(widget.instanceId, { settings: Object.assign({}, widget.settings, changes) })
-						widget.settingsPreview = ({})
+						widget?.saveSettings(Object.assign({}, widget.settingsPreview, changes))
 					}
-
 
 					property bool showing: false
 					property var widget: null
@@ -349,7 +381,7 @@ Item {
 									function onSettingPreviewed(key, value) {
 										const widget = settingsPopup.widget
 										if (!widget || widget.settings[key] === value) return
-										widget.settingsPreview = Object.assign({}, widget.settingsPreview, { [key]: value })
+										widget.saveSettings(Object.assign({}, widget.settingsPreview, { [key]: value }), true)
 									}
 								}
 
@@ -445,6 +477,7 @@ Item {
 							instanceId: instance.id,
 							widgetType: instance.type,
 							index: i,
+							editor: widgetEditor,
 						})
 						if (!item)
 							continue
@@ -499,6 +532,7 @@ Item {
 					if (!visible) {
 						pickerOpen = false
 						settingsPopup?.close()
+						widgetEditor?.clear()
 					}
 					Qt.callLater(syncDynamicWidgets)
 				}

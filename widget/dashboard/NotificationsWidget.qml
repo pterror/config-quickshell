@@ -13,8 +13,9 @@ DashboardWidget {
 	customizeText: true
 	implicitWidth: 320
 	preferredContentHeight: 360
+	minimumContentWidth: 220
+	minimumContentHeight: 160
 
-	readonly property color textColor: configuredColor("textColor", Config._.style.widget.fg)
 	readonly property int smallTextSize: Math.max(6, configuredTextSize() - 2)
 	property real expandedId: 0
 
@@ -65,12 +66,12 @@ DashboardWidget {
 				}
 			}
 
-			Text {
+			WidgetText {
 				id: label
+				widget: root
+				widgetPart: "label"
 				Layout.fillWidth: true
 				text: qsTr("Do not disturb")
-				color: root.textColor
-				font.pointSize: root.configuredTextSize()
 				elide: Text.ElideRight
 
 				TapHandler { onTapped: NotificationStore.setDoNotDisturb(!NotificationStore.doNotDisturb) }
@@ -93,12 +94,12 @@ DashboardWidget {
 			model: ScriptModel { values: Array.from(root.rowsByKey.keys()) }
 			QQC.ScrollBar.vertical: QQC.ScrollBar { palette.mid: Config._.style.primaryFg }
 
-			Text {
+			WidgetText {
+				widget: root
+				widgetPart: "summaries"
 				anchors.centerIn: parent
 				visible: list.count === 0
 				text: qsTr("No notifications")
-				color: root.textColor
-				font.pointSize: root.configuredTextSize()
 			}
 
 			delegate: Loader {
@@ -128,12 +129,13 @@ DashboardWidget {
 				source: NotificationStore.iconOf(group.latest)
 			}
 
-			Text {
+			WidgetText {
+				widget: root
+				widgetPart: "apps"
+				defaultSize: root.smallTextSize
 				Layout.fillWidth: true
 				text: group.count > 1 ? qsTr("%2 (%1)").arg(group.count).arg(group.app) : group.app
 				textFormat: Text.PlainText
-				color: root.textColor
-				font.pointSize: root.smallTextSize
 				elide: Text.ElideRight
 			}
 
@@ -181,22 +183,23 @@ DashboardWidget {
 						Layout.fillWidth: true
 						spacing: 6
 
-						Text {
+						WidgetText {
+							widget: root
+							widgetPart: "summaries"
 							Layout.fillWidth: true
 							text: card.entry.summary
 							textFormat: Text.PlainText
-							color: root.textColor
-							font.pointSize: root.configuredTextSize()
 							font.bold: true
 							elide: Text.ElideRight
 							wrapMode: Text.Wrap
 							maximumLineCount: card.expanded ? 10 : 1
 						}
 
-						Text {
+						WidgetText {
+							widget: root
+							widgetPart: "times"
+							defaultSize: root.smallTextSize
 							text: root.formatWhen(card.entry.time)
-							color: root.textColor
-							font.pointSize: root.smallTextSize
 						}
 
 						ClearButton {
@@ -206,12 +209,21 @@ DashboardWidget {
 					}
 
 					NotificationBody {
+						id: body
+						readonly property string widgetPart: "bodies"
+						readonly property real defaultSize: root.configuredTextSize()
+						readonly property color defaultColor: Config._.style.widget.fg
 						Layout.fillWidth: true
 						visible: text !== ""
 						body: card.entry.body
-						color: root.textColor
-						font.pointSize: root.configuredTextSize()
+						color: root.partColor(widgetPart, defaultColor)
+						font.pointSize: root.partSize(widgetPart, defaultSize)
 						maximumLineCount: card.expanded ? 200 : 2
+
+						PartOutline {
+							widget: root
+							part: body.widgetPart
+						}
 					}
 				}
 			}

@@ -9,6 +9,8 @@ Rectangle {
 	property real maxHeight: 460
 	readonly property var style: Config._.style.panel
 
+	function focusSearch(text = "") { content.focusSearch(text) }
+
 	implicitWidth: 580
 	implicitHeight: content.expanded ? maxHeight : content.implicitHeight + 2 * style.margins
 	clip: true

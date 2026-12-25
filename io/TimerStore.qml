@@ -95,6 +95,18 @@ Singleton {
 		_updateStopwatch(id, _newStopwatch)
 	}
 
+	// A widget's timer and stopwatch state, for `restore` to bring back after it was removed.
+	function snapshot(id: string): var {
+		return { timer: adapter.timers[id], stopwatch: adapter.stopwatches[id] }
+	}
+
+	// Keeps the other removed widgets' state, since those may be restored next.
+	function restore(id: string, state: var) {
+		if (state?.timer) adapter.timers = Object.assign({}, adapter.timers, { [id]: state.timer })
+		if (state?.stopwatch) adapter.stopwatches = Object.assign({}, adapter.stopwatches, { [id]: state.stopwatch })
+		if (state?.timer || state?.stopwatch) file.writeAdapter()
+	}
+
 	function _updateTimer(id: string, patch: var) {
 		adapter.timers = _updated(adapter.timers, id, patch)
 		file.writeAdapter()

@@ -7,8 +7,8 @@ Item {
 	id: root
 	property string channel: ""
 	property var config: Config.services.audio
-	property real labelPointSize: Config._.style.widget.fontSize
-	property color labelColor: Config._.style.widget.fg
+	// The dashboard widget these are in, if any, whose parts the labels become.
+	property var widget: null
 	property real contentMargins: Config._.style.panel.margins
 	implicitWidth: content.implicitWidth + 2 * contentMargins
 	implicitHeight: content.implicitHeight + 2 * contentMargins
@@ -35,22 +35,22 @@ Item {
 				RowLayout {
 					Layout.fillWidth: true
 
-					Text {
+					WidgetText {
+						widget: root.widget
+						widgetPart: "labels"
 						font.bold: true
-					font.pointSize: root.labelPointSize
-					color: root.labelColor
 						text: channelControls.label
 					}
 
-					Text {
+					WidgetText {
+						widget: root.widget
+						widgetPart: "devices"
 						Layout.fillWidth: true
 						Layout.minimumWidth: 0
 						Layout.maximumWidth: 220
 						elide: Text.ElideRight
 						horizontalAlignment: Text.AlignRight
 						textFormat: Text.PlainText
-					font.pointSize: root.labelPointSize
-					color: root.labelColor
 						text: channelControls.device || qsTr("Unavailable")
 					}
 				}

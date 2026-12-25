@@ -11,10 +11,12 @@ DashboardWidget {
 	id: root
 	customizeText: true
 	implicitWidth: 280
-	preferredContentHeight: 280
+	preferredContentHeight: Math.max(280, minimumContentHeight)
+	minimumContentWidth: Math.max(160, whenPlaceholder.implicitWidth * 1.7 + 2 * contentMargins)
+	// Room for the inputs and an event.
+	minimumContentHeight: entry.implicitHeight + 2 * contentMargins + 60
 
 	property bool whenInvalid: false
-	readonly property color textColor: configuredColor("textColor", Config._.style.widget.fg)
 	readonly property list<var> sortedEvents: EventStore.events.slice().sort((a, b) => a.when - b.when)
 
 	function addEvent() {
@@ -33,6 +35,7 @@ DashboardWidget {
 		spacing: Config._.style.widget.margins
 
 		RowLayout {
+			id: entry
 			Layout.fillWidth: true
 			spacing: 4
 
@@ -46,27 +49,35 @@ DashboardWidget {
 
 				TextInput {
 					id: titleInput
+					readonly property string widgetPart: "entry"
+					readonly property real defaultSize: root.configuredTextSize()
+					readonly property color defaultColor: Config._.style.widget.fg
 					anchors.fill: parent
 					anchors.margins: Config._.style.widget.margins
-					color: root.textColor
+					color: root.partColor(widgetPart, defaultColor)
 					font.family: Config._.font.family
-					font.pointSize: root.configuredTextSize()
+					font.pointSize: root.partSize(widgetPart, defaultSize)
 					selectByMouse: true
 					onAccepted: root.addEvent()
+
+					PartOutline {
+						widget: root
+						part: titleInput.widgetPart
+					}
 
 					Text {
 						visible: titleInput.text.length === 0
 						text: "Event title…"
-						color: root.textColor
+						color: titleInput.color
 						font.italic: true
 						font.family: Config._.font.family
-						font.pointSize: root.configuredTextSize()
+						font.pointSize: Math.max(1, titleInput.font.pointSize)
 					}
 				}
 			}
 
 			Rectangle {
-				Layout.preferredWidth: Math.min(whenPlaceholder.implicitWidth + Config._.style.widget.margins * 2 + 2, root.width * 0.6)
+				Layout.preferredWidth: Math.min(whenPlaceholder.implicitWidth + Config._.style.widget.margins * 2 + 2, root.contentItem.width * 0.6)
 				implicitHeight: whenInput.implicitHeight + Config._.style.widget.margins * 2
 				radius: Config._.style.widget.radius
 				color: Config._.style.widget.bg
@@ -75,23 +86,31 @@ DashboardWidget {
 
 				TextInput {
 					id: whenInput
+					readonly property string widgetPart: "entry"
+					readonly property real defaultSize: root.configuredTextSize()
+					readonly property color defaultColor: Config._.style.widget.fg
 					anchors.fill: parent
 					anchors.margins: Config._.style.widget.margins
-					color: root.textColor
+					color: root.partColor(widgetPart, defaultColor)
 					font.family: Config._.font.family
-					font.pointSize: root.configuredTextSize()
+					font.pointSize: root.partSize(widgetPart, defaultSize)
 					selectByMouse: true
 					onTextChanged: root.whenInvalid = false
 					onAccepted: root.addEvent()
+
+					PartOutline {
+						widget: root
+						part: whenInput.widgetPart
+					}
 
 					Text {
 						id: whenPlaceholder
 						visible: whenInput.text.length === 0
 						text: "YYYY-MM-DD HH:MM"
-						color: root.textColor
+						color: whenInput.color
 						font.italic: true
 						font.family: Config._.font.family
-						font.pointSize: root.configuredTextSize() - 2
+						font.pointSize: Math.max(1, whenInput.font.pointSize - 2)
 					}
 				}
 			}
@@ -125,6 +144,7 @@ DashboardWidget {
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 			clip: true
+			interactive: contentHeight > height
 			spacing: 2
 			model: root.sortedEvents
 
@@ -149,21 +169,21 @@ DashboardWidget {
 						Layout.fillWidth: true
 						spacing: 0
 
-						Text {
+						WidgetText {
+							widget: root
+							widgetPart: "titles"
 							Layout.fillWidth: true
 							text: eventRow.modelData.title
 							textFormat: Text.PlainText
-							color: root.textColor
-							font.family: Config._.font.family
-							font.pointSize: root.configuredTextSize()
 							elide: Text.ElideRight
 						}
-						Text {
+						WidgetText {
+							widget: root
+							widgetPart: "dates"
+							defaultSize: root.configuredTextSize() - 2
 							Layout.fillWidth: true
 							text: Config.formatDateTime(new Date(eventRow.modelData.when), Locale.ShortFormat)
-							color: root.textColor
-							font.family: Config._.font.family
-							font.pointSize: root.configuredTextSize() - 2
+							elide: Text.ElideRight
 						}
 					}
 
@@ -177,7 +197,7 @@ DashboardWidget {
 							anchors.margins: -4
 							hoverEnabled: true
 							cursorShape: Qt.PointingHandCursor
-							onClicked: EventStore.remove(eventRow.modelData.id)
+							onClicked: Config.widgetHistory.deleteEvent(eventRow.modelData.id)
 						}
 					}
 				}

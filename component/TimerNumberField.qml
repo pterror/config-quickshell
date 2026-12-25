@@ -9,9 +9,13 @@ Rectangle {
 	property int value: 0
 	property int max: 99
 	signal valueEdited(int v)
+	property var widget: null
+	property string widgetPart: ""
+	property real defaultSize: Config._.style.widget.fontSize
+	property color defaultColor: Config._.style.widget.fg
 
-	implicitWidth: 32
-	implicitHeight: 24
+	implicitWidth: Math.max(28, Math.ceil(metrics.advanceWidth) + 10)
+	implicitHeight: Math.max(20, Math.ceil(metrics.height))
 	radius: Config._.style.widget.radius
 	color: Config._.style.widget.bg
 	border.color: input.activeFocus ? Config._.style.widget.accent : Config._.style.widget.outline
@@ -23,14 +27,25 @@ Rectangle {
 	onValueChanged: if (Number(input.text) !== value) showValue()
 	Component.onCompleted: showValue()
 
+	TextMetrics {
+		id: metrics
+		font: input.font
+		text: "00"
+	}
+
+	PartOutline {
+		widget: root.widget
+		part: root.widgetPart
+	}
+
 	TextInput {
 		id: input
 		anchors.fill: parent
 		horizontalAlignment: Text.AlignHCenter
 		verticalAlignment: Text.AlignVCenter
-		color: Config._.style.widget.fg
+		color: root.widget?.partColor(root.widgetPart, root.defaultColor) ?? root.defaultColor
 		font.family: Config._.font.family
-		font.pointSize: Config._.style.widget.fontSize
+		font.pointSize: root.widget?.partSize(root.widgetPart, root.defaultSize) ?? root.defaultSize
 		validator: IntValidator { bottom: 0; top: root.max }
 		selectByMouse: true
 		selectionColor: Config._.style.textSelection.bg
