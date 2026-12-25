@@ -76,26 +76,29 @@ DashboardWidget {
 
 			TimerNumberField {
 				value: root.hours
-				max: 99
+				to: 99
 				widget: root
 				widgetPart: "fields"
-				onValueEdited: v => root.setDuration(v, root.minutes, root.seconds)
+				Accessible.name: qsTr("Hours")
+				onMoved: root.setDuration(value, root.minutes, root.seconds)
 			}
 			WidgetText { widget: root; widgetPart: "fields"; defaultSize: Config._.style.widget.fontSize + 2; text: ":" }
 			TimerNumberField {
 				value: root.minutes
-				max: 59
+				to: 59
 				widget: root
 				widgetPart: "fields"
-				onValueEdited: v => root.setDuration(root.hours, v, root.seconds)
+				Accessible.name: qsTr("Minutes")
+				onMoved: root.setDuration(root.hours, value, root.seconds)
 			}
 			WidgetText { widget: root; widgetPart: "fields"; defaultSize: Config._.style.widget.fontSize + 2; text: ":" }
 			TimerNumberField {
 				value: root.seconds
-				max: 59
+				to: 59
 				widget: root
 				widgetPart: "fields"
-				onValueEdited: v => root.setDuration(root.hours, root.minutes, v)
+				Accessible.name: qsTr("Seconds")
+				onMoved: root.setDuration(root.hours, root.minutes, value)
 			}
 		}
 

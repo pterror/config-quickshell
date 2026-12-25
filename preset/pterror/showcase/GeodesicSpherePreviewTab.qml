@@ -271,6 +271,8 @@ Item {
 				to: labeledSlider.to
 				stepSize: labeledSlider.stepSize
 				value: labeledSlider.value
+				// The wheel scrolls the page.
+				wheelEnabled: false
 				onMoved: function() { labeledSlider.valueEdited(slider.value) }
 			}
 		}

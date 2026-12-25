@@ -1,14 +1,22 @@
 import QtQuick
+import qs
 
-Item {
+// A slider that is turned like a crank. Unlike most, it has no ends by default: `from` and `to`
+// are infinite, and it turns forever. A finite one stops it there, at any number of turns.
+// `position` and `visualPosition` only mean something between two ends.
+ValueControl {
 	id: root
+
 	property alias source: handle.source
-	property real value: 0
-	property real minimumValue: -Infinity
-	property real maximumValue: Infinity
-	property real degreesPerUnit: 1
-	readonly property real position: Math.max(minimumValue, Math.min(maximumValue, value))
-	signal moved(real value)
+	// How far the crank turns for each unit of `value`. Negative turns it the other way.
+	// A step is 15° of the crank, so that every range takes a comfortable amount of turning. Without
+	// steps, a turn covers the range.
+	property real degreesPerUnit: stepSize > 0 ? 15 / stepSize
+		: Number.isFinite(to - from) && to !== from ? 360 / (to - from) : 1
+
+	from: -Infinity
+	to: Infinity
+	stepSize: Number.isFinite(to - from) ? 0 : 15
 
 	implicitWidth: handle.implicitWidth
 	implicitHeight: handle.implicitHeight
@@ -16,33 +24,28 @@ Item {
 	Image {
 		id: handle
 		anchors.fill: parent
+		source: Config.imageUrl("hand_crank.svg")
 		fillMode: Image.PreserveAspectFit
-		rotation: root.position * root.degreesPerUnit
+		rotation: root.value * root.degreesPerUnit
 	}
 
-	MouseArea {
+	Rectangle {
+		anchors.centerIn: parent
+		width: Math.min(parent.width, parent.height)
+		height: width
+		radius: width / 2
+		visible: root.visualFocus
+		color: "transparent"
+		border.color: Config._.style.glass.borderHover
+	}
+
+	TurnArea {
+		id: area
 		anchors.fill: parent
 		cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-		property real previousAngle: NaN
-
-		onPressed: mouse => previousAngle = pointerAngle(mouse.x, mouse.y)
-		onPositionChanged: mouse => {
-			if (!pressed) return
-			const angle = pointerAngle(mouse.x, mouse.y)
-			const lastAngle = previousAngle
-			previousAngle = angle
-			if (!Number.isFinite(angle) || !Number.isFinite(lastAngle) || !root.degreesPerUnit) return
-
-			const delta = (angle - lastAngle + 540) % 360 - 180
-			const value = root.position + delta / root.degreesPerUnit
-			const next = Math.max(root.minimumValue, Math.min(root.maximumValue, value))
-			if (next !== root.position) root.moved(next)
-		}
-
-		function pointerAngle(x: real, y: real): real {
-			const dx = x - width / 2
-			const dy = y - height / 2
-			return Math.hypot(dx, dy) < 6 ? NaN : Math.atan2(dy, dx) * 180 / Math.PI
+		onPressedChanged: root.pressed = pressed
+		onTurned: degrees => {
+			if (root.degreesPerUnit) root.moveTo(root.value + degrees / root.degreesPerUnit)
 		}
 	}
 }

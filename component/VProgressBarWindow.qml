@@ -8,9 +8,17 @@ import qs
 // window's own surface bounds).
 FadingWindow {
 	id: root
-	required property real fraction
+	property alias from: progressBar.from
+	property alias to: progressBar.to
+	property alias value: progressBar.value
+	property alias stepSize: progressBar.stepSize
+	readonly property alias pressed: progressBar.pressed
 	property alias animationVelocity: progressBar.animationVelocity
-	signal input(real fraction)
+	signal moved()
+
+	function increase() { progressBar.increase() }
+	function decrease() { progressBar.decrease() }
+
 	color: "transparent"
 	implicitWidth: 64
 	implicitHeight: 240
@@ -18,8 +26,8 @@ FadingWindow {
 	VProgressBar {
 		id: progressBar
 		anchors { fill: parent; margins: 8 }
-		fraction: root.fraction
-		onInput: fraction => root.input(fraction)
+		stepSize: 0.05
+		onMoved: root.moved()
 
 		layer.enabled: true
 		layer.effect: MultiEffect {

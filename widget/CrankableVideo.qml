@@ -40,6 +40,6 @@ Rectangle {
 		margins.left: 16
 		margins.top: 48
 		value: root.angle
-		onMoved: value => root.turnCrank(value)
+		onMoved: root.turnCrank(value)
 	}
 }

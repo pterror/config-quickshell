@@ -37,10 +37,10 @@ Rectangle {
 			source: Config.imageUrl(root.crankImage)
 			crankOpacity: root.crankOpacity
 			value: root.angle
-			minimumValue: root.minimumAngle
-			maximumValue: root.maximumAngle
+			from: root.minimumAngle
+			to: root.maximumAngle
 			degreesPerUnit: -root.ratio
-			onMoved: value => root.angle = value
+			onMoved: root.angle = value
 		}
 	}
 }

@@ -1,17 +1,21 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-import qs
 
 PanelWindow {
 	id: root
 	property alias source: crank.source
 	property alias crankOpacity: crank.opacity
+	property alias from: crank.from
+	property alias to: crank.to
 	property alias value: crank.value
-	property alias minimumValue: crank.minimumValue
-	property alias maximumValue: crank.maximumValue
+	property alias stepSize: crank.stepSize
 	property alias degreesPerUnit: crank.degreesPerUnit
-	signal moved(real value)
+	readonly property alias pressed: crank.pressed
+	signal moved()
+
+	function increase() { crank.increase() }
+	function decrease() { crank.decrease() }
 
 	WlrLayershell.layer: WlrLayer.Bottom
 	exclusionMode: ExclusionMode.Ignore
@@ -23,7 +27,6 @@ PanelWindow {
 	HandCrank {
 		id: crank
 		anchors.fill: parent
-		source: Config.imageUrl("hand_crank.svg")
-		onMoved: value => root.moved(value)
+		onMoved: root.moved()
 	}
 }

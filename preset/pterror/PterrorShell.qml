@@ -47,8 +47,8 @@ ShellRoot {
 		loading: Config.services.audio.initialized
 		VProgressBarWindow {
 			anchors.right: true
-			fraction: Config.services.audio.volume
-			onInput: fraction => Config.services.audio.setVolume(fraction)
+			value: Config.services.audio.volume
+			onMoved: Config.services.audio.setVolume(value)
 		}
 	}
 
@@ -194,7 +194,7 @@ ShellRoot {
 				// 		fg: Config._.style.rectangle.bg
 				// 		animationDuration: CPUInfo.interval
 				// 		anchors.fill: parent
-				// 		fraction: value
+				// 		value: parent.value
 				// 	}
 				// }
 			}
