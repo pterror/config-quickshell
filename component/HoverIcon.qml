@@ -9,6 +9,7 @@ Button {
 	property int maxSize: size
 	readonly property bool hovered_: mouseArea.containsMouse
 	property var toolTip: undefined
+	property alias toolTipPopupType: hint.popupType
 	property MouseArea mouseArea: mouseAreaEl
 	flat: true
 	display: AbstractButton.IconOnly

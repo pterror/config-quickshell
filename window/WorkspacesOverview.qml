@@ -60,7 +60,9 @@ LazyLoader {
 				id: grid
 				anchors.fill: parent
 				anchors.margins: window.workspaces.length === 1 ? 0 : Config._.style.panel.margins
-				columns: Math.max(1, Math.min(root.columns, window.workspaces.length))
+				// More workspaces than fit in three rows get more columns.
+				columns: Math.max(1, Math.min(Math.max(root.columns, Math.ceil(Math.sqrt(window.workspaces.length))),
+					window.workspaces.length))
 				rows: root.rows
 				columnSpacing: window.workspaces.length === 1 ? 0 : root.spacing
 				rowSpacing: columnSpacing
@@ -70,10 +72,13 @@ LazyLoader {
 
 					WorkspaceOverview {
 						required property var modelData
-						Layout.preferredWidth: Math.min(root.maxWidth, ((window.screen?.width ?? 1920) - 64) / grid.columns)
+						readonly property int rowCount: Math.ceil(window.workspaces.length / grid.columns)
+						readonly property real roomForRow: ((window.screen?.height ?? 1080) - 128) / rowCount - root.spacing
+						Layout.preferredWidth: Math.min(root.maxWidth, ((window.screen?.width ?? 1920) - 64) / grid.columns - root.spacing,
+							roomForRow * workspaceWidth / Math.max(1, workspaceHeight))
 						Layout.preferredHeight: width * workspaceHeight / Math.max(1, workspaceWidth)
 						livePreviews: Config._.workspacesOverview.livePreviews
-						showLabel: window.workspaces.length > 1
+						highlighted: modelData.name === Compositor.focusedWorkspace?.name
 						workspaceId: modelData.id
 						workspaceName: modelData.name ?? ""
 						workspaceWidth: modelData.width

@@ -73,7 +73,8 @@ RowLayout {
 			spacing: Config._.style.widget.margins
 
 			Repeater {
-				model: root.connectedDevices
+				// Keeps the buttons of the devices that stay, so that their open panel does too.
+				model: ScriptModel { values: root.connectedDevices }
 
 				HoverItem {
 					id: device

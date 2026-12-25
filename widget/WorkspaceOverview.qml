@@ -16,11 +16,13 @@ Widget {
 	required property int workspaceHeight
 	required property var clients
 	property bool special: false
-	property bool livePreviews: Config._.liveWindowPreviews
+	property bool livePreviews: false
 	property bool fitHeight: false
 	property bool framed: true
 	property bool highlighted: false
 	property bool showLabel: true
+	// The dashboard widget this is in, if any, whose part the label becomes.
+	property var widget: null
 	property bool activateWindows: true
 	property bool closeOverviewOnActivate: true
 	property bool captureEnabled: true
@@ -48,15 +50,31 @@ Widget {
 		if (closeOverviewOnActivate) Config._.workspacesOverview.visible = false
 	}
 
-	Text {
-		visible: root.showLabel && root.special
-		text: root.workspaceName.replace(/^special:/i, "")
-		color: Config._.style.workspacesOverview.specialOutline
-		anchors.top: parent.top
-		anchors.left: parent.left
-		anchors.margins: 2
-		font.pixelSize: Config._.style.widget.fontSize
+	PanelSurface {
+		visible: root.showLabel
 		z: 1
+		x: Config._.style.widget.margins
+		y: x
+		width: Math.min(root.width - 2 * x, Math.max(height, label.implicitWidth + 4 * Config._.style.widget.margins))
+		height: label.implicitHeight + Config._.style.widget.margins
+		radius: Config._.style.widget.radius
+		border.width: 0
+
+		WidgetText {
+			id: label
+			anchors.fill: parent
+			anchors.margins: 0
+			horizontalAlignment: Text.AlignHCenter
+			verticalAlignment: Text.AlignVCenter
+			widget: root.widget
+			widgetPart: "names"
+			defaultColor: root.highlighted ? Config._.style.accentFg
+				: root.special ? Config._.style.workspacesOverview.specialOutline : Config._.style.widget.fg
+			font.bold: root.highlighted
+			text: root.workspaceName.replace(/^special:/i, "") || String(root.workspaceId)
+			textFormat: Text.PlainText
+			elide: Text.ElideRight
+		}
 	}
 
 	MouseArea {
@@ -78,6 +96,7 @@ Widget {
 			width: modelData.width * root.previewScale
 			height: modelData.height * root.previewScale
 			radius: Config._.style.widget.radius
+			color: Config._.style.widget.bg
 
 			ScreencopyView {
 				anchors.fill: parent
@@ -94,7 +113,7 @@ Widget {
 					readonly property int size: Math.max(1, Math.min(parent.height, parent.width, Config._.style.icon.size))
 					anchors.verticalCenter: parent.verticalCenter
 					anchors.horizontalCenter: parent.horizontalCenter
-					source: Quickshell.iconPath(Applications.guessIcon(modelData.class))
+					source: Quickshell.iconPath(Applications.guessIcon(modelData.class), true)
 					width: size
 					height: size
 					sourceSize: Qt.size(width, height)

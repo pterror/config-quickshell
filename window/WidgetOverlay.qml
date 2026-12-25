@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import qs.io
 import qs.component
 import qs.component as UI
+import qs.widget.dashboard
 import qs
 
 // Hosts desktop-gadget-style widget instances from `Config._.widgets.instances`.
@@ -51,6 +52,8 @@ Item {
 		}
 		return null
 	}
+
+	WidgetComponents { id: widgetComponents }
 
 	Variants {
 		model: root.presentationScreen && !root.widgetScreens.includes(root.presentationScreen)
@@ -140,6 +143,7 @@ Item {
 					Region { item: widgetPicker.enabled ? widgetPicker : null }
 					Region { item: widgetEditor.regions[0] }
 					Region { item: widgetEditor.regions[1] }
+					Region { item: widgetEditor.regions[2] }
 					Region { item: settingsPopup.visible ? settingsPopup.background : null }
 					Region { item: settingsPopup.visible ? settingsLoader.item?.dropdownSurface ?? null : null }
 				}
@@ -187,7 +191,7 @@ Item {
 						z: 1
 						property var instance: window.visible ? root.managerInstance() : null
 						active: !!instance
-						sourceComponent: instance ? Config.widgetDefinition("WidgetPaletteWidget")?.component ?? null : null
+						sourceComponent: instance ? widgetComponents.byType.WidgetPaletteWidget : null
 
 						onLoaded: {
 							const manager = item
@@ -469,11 +473,11 @@ Item {
 							continue
 						}
 
-						const definition = Config.widgetDefinition(instance.type)
-						if (!definition?.component)
+						const component = widgetComponents.byType[instance.type]
+						if (!component)
 							continue
 
-						const item = definition.component.createObject(canvas, {
+						const item = component.createObject(canvas, {
 							instanceId: instance.id,
 							widgetType: instance.type,
 							index: i,

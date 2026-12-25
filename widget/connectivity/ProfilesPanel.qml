@@ -64,6 +64,8 @@ Item {
 								y: parent.height
 								x: parent.width - width
 								padding: Config._.style.widget.margins
+								// Moves it up where it would leave the panel.
+								margins: Config._.style.widget.margins
 
 								contentItem: ColumnLayout {
 									PanelButton {

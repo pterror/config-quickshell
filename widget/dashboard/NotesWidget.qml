@@ -139,6 +139,14 @@ DashboardWidget {
 			contentHeight: noteColumn.height
 			interactive: contentHeight > height
 
+			WidgetText {
+				widget: root
+				parent: scroll
+				anchors.centerIn: parent
+				visible: noteModel.count === 0
+				text: qsTr("No notes")
+			}
+
 			function showCursor(editor: Item) {
 				const top = editor.mapToItem(noteColumn, 0, editor.cursorRectangle.y).y
 				const bottom = top + editor.cursorRectangle.height

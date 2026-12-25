@@ -61,10 +61,9 @@ DashboardWidget {
 			readonly property string widgetPart: "icons"
 			readonly property real defaultSize: Config._.style.trayStatus.iconSize
 			iconSize: root.partSize(widgetPart, defaultSize)
-			fitMenuInWindow: true
-			anchorWindow: root.QsWindow.window
-			anchorItem: anchorWindow?.contentItem ?? null
-			extraGrabWindows: anchorWindow ? [anchorWindow] : []
+			// A menu window would take the overlay's focus grab, which closes the overlay.
+			menuArea: root.QsWindow.window?.contentItem ?? null
+			onMenuSurfaceChanged: if (root.editor) root.editor.widgetMenu = menuSurface
 		}
 
 		PartOutline {
