@@ -3,6 +3,7 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import qs
+import qs.io
 import qs.io.search
 
 // Describes every setting in the settings window: where it is, what to call it, and which control
@@ -23,6 +24,8 @@ import qs.io.search
 // A row that sets several paths has `paths` with `read` and `write` instead of `path`.
 QtObject {
 	id: root
+
+	readonly property var valueControls: Controls.choices("value", qsTr("Plain bar"))
 
 	readonly property var sections: [_general, _wallpaper, _motion, _workspaces, _colors, _shape, _launcher, _troubleshooting]
 
@@ -187,8 +190,11 @@ QtObject {
 					{ label: qsTr("On the desktop, always"), value: "background" },
 				] },
 		] },
-		{ title: qsTr("Programs and network"), rows: [
+		{ title: qsTr("Programs, sound, and network"), rows: [
 			{ path: "terminal", type: "text", label: qsTr("Terminal"), help: qsTr("The command that runs terminal apps opened from the launcher.") },
+			{ path: "controls.volume", type: "choice", choices: "valueControls", label: qsTr("Volume control"),
+				help: qsTr("In the volume controls of the bar and of widgets."), keywords: "audio sound crank game" },
+			{ path: "controls.microphone", type: "choice", choices: "valueControls", label: qsTr("Microphone control"), keywords: "audio sound crank game" },
 			{ path: "network.interface_", type: "choice", choices: "networkInterfaces", label: qsTr("Network interface to measure"),
 				help: qsTr("Used by the speed meters when the active connection can't be detected."), keywords: "ethernet wifi speed" },
 		] },

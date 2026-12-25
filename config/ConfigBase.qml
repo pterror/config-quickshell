@@ -302,6 +302,13 @@ Singleton {
 			defaultWidth: 224,
 			defaultHeight: 138,
 		},
+		ControlWidget: {
+			label: "Control",
+			keywords: "crank game slider button toy wallpaper volume close window",
+			component: controlWidgetComponent,
+			defaultWidth: 160,
+			defaultHeight: 160,
+		},
 	})
 
 	Component { id: clockDashboardWidgetComponent; ClockDashboardWidget {} }
@@ -323,6 +330,7 @@ Singleton {
 	Component { id: mediaWidgetComponent; MediaWidget {} }
 	Component { id: audioWidgetComponent; AudioWidget {} }
 	Component { id: systemMonitorWidgetComponent; SystemMonitorWidget {} }
+	Component { id: controlWidgetComponent; ControlWidget {} }
 
 	property QtObject screens: QtObject {
 		property ShellScreen primary: getScreen(root.screens.primary) ?? Quickshell.screens[0]
@@ -578,6 +586,13 @@ Singleton {
 			property real opacity: 0.25
 			property var minimumAngle: null
 			property var maximumAngle: null
+		}
+
+		// Which controls to use, as names from control/. README.md there describes them.
+		property QtObject controls: QtObject {
+			// In the volume controls. "" is the plain bar.
+			property string volume: ""
+			property string microphone: ""
 		}
 
 		property QtObject crankableVideo: QtObject {

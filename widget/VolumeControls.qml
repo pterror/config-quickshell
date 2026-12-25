@@ -59,13 +59,14 @@ Item {
 					Layout.fillWidth: true
 					enabled: !!channelControls.device
 
-					BarSlider {
+					ValueInput {
 						id: volumeSlider
 						Layout.fillWidth: true
-						Layout.preferredWidth: 4 * implicitHeight
+						Layout.preferredWidth: Math.max(implicitWidth, 4 * implicitHeight)
+						control: channelControls.microphone ? Config._.controls.microphone : Config._.controls.volume
 						value: channelControls.volume
 						text: qsTr("%1%").arg(Math.round((pressed ? value : channelControls.volume) * 100))
-						Accessible.name: qsTr("%1 volume").arg(channelControls.label)
+						label: qsTr("%1 volume").arg(channelControls.label)
 						onMoved: {
 							if (channelControls.microphone) root.config.setMicVolume(value)
 							else root.config.setVolume(value)
