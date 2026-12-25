@@ -6,6 +6,10 @@ T.Slider {
 	id: root
 	property alias text: meter.text
 	property alias reservePercentage: meter.reservePercentage
+	property alias color: meter.color
+	property alias trackColor: meter.trackColor
+	property alias fillColor: meter.fillColor
+	property color focusColor: Config._.style.glass.borderHover
 
 	padding: 0
 	implicitWidth: implicitBackgroundWidth
@@ -23,7 +27,7 @@ T.Slider {
 			visible: root.visualFocus
 			radius: Config._.style.rectangle.radius
 			color: "transparent"
-			border.color: Config._.style.glass.borderHover
+			border.color: root.focusColor
 		}
 	}
 }

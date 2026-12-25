@@ -6,7 +6,7 @@ import qs.component as UI
 QQC.ComboBox {
 	id: root
 
-	readonly property var theme: Config._.style
+	property var theme: Config._.style
 
 	implicitHeight: 38
 	hoverEnabled: true
@@ -15,6 +15,7 @@ QQC.ComboBox {
 	font.pointSize: Config._.style.widget.fontSize
 
 	contentItem: UI.Text {
+		theme: root.theme
 		leftPadding: root.theme.panel.margins
 		rightPadding: 30
 		text: root.displayText
@@ -28,6 +29,7 @@ QQC.ComboBox {
 		x: root.width - width - root.theme.panel.margins
 		y: root.height / 2 - height / 2
 		text: "▾"
+		theme: root.theme
 		font: root.font
 		rotation: root.popup.visible ? 180 : 0
 
@@ -51,6 +53,7 @@ QQC.ComboBox {
 	}
 
 	popup: PanelPopup {
+		theme: root.theme
 		y: root.height + 4
 		width: root.width
 		padding: root.theme.widget.margins
@@ -76,6 +79,7 @@ QQC.ComboBox {
 
 		contentItem: UI.Text {
 			text: root.textRole ? parent.modelData[root.textRole] : parent.modelData
+			theme: root.theme
 			elide: Text.ElideRight
 			textFormat: Text.PlainText
 			verticalAlignment: Text.AlignVCenter

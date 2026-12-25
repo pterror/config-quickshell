@@ -13,6 +13,8 @@ Item {
 	property url source
 	property real iconRotation: 0
 	property bool tintIcon: false
+	property color trackColor: "#10e0ffff"
+	property color fillColor: "#20e0ffff"
 	property int minimumLabelWidth: 0
 	property alias color: label.color
 	property alias text: label.text
@@ -42,13 +44,13 @@ Item {
 		visible: root.showMeter
 		anchors.fill: parent
 		radius: Config._.style.rectangle.radius
-		color: "#10e0ffff"
+		color: root.trackColor
 
 		Rectangle {
 			anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
 			width: parent.width * root.fillFraction
 			radius: parent.radius
-			color: "#20e0ffff"
+			color: root.fillColor
 
 			Behavior on width {
 				enabled: root.animateFill && !Config._.reducedMotion
