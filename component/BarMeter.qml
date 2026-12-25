@@ -8,6 +8,7 @@ Item {
 	id: root
 	property real fraction: 0
 	property bool showMeter: true
+	property bool animateFill: true
 	property bool reservePercentage: true
 	property url source
 	property real iconRotation: 0
@@ -15,7 +16,7 @@ Item {
 	property int minimumLabelWidth: 0
 	property alias color: label.color
 	property alias text: label.text
-	readonly property alias font: label.font
+	property alias font: label.font
 
 	readonly property int horizontalPadding: Math.ceil(Config._.style.button.margins / 2)
 	readonly property int iconSize: source.toString() === "" ? 0 : Config._.style.trayStatus.iconSize
@@ -50,7 +51,7 @@ Item {
 			color: "#20e0ffff"
 
 			Behavior on width {
-				enabled: !Config._.reducedMotion
+				enabled: root.animateFill && !Config._.reducedMotion
 				SmoothedAnimation { duration: 1000; velocity: -1 }
 			}
 		}

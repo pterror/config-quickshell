@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC
 import qs
+import qs.component as UI
 
 QQC.ComboBox {
 	id: root
@@ -13,21 +14,20 @@ QQC.ComboBox {
 	font.family: Config._.font.family
 	font.pointSize: Config._.style.widget.fontSize
 
-	contentItem: Text {
+	contentItem: UI.Text {
 		leftPadding: root.theme.panel.margins
 		rightPadding: 30
 		text: root.displayText
-		color: root.theme.widget.fg
+		textFormat: Text.PlainText
 		verticalAlignment: Text.AlignVCenter
 		elide: Text.ElideRight
 		font: root.font
 	}
 
-	indicator: Text {
+	indicator: UI.Text {
 		x: root.width - width - root.theme.panel.margins
 		y: root.height / 2 - height / 2
 		text: "▾"
-		color: root.theme.widget.fg
 		font: root.font
 		rotation: root.popup.visible ? 180 : 0
 
@@ -74,10 +74,10 @@ QQC.ComboBox {
 		height: root.implicitHeight
 		highlighted: root.highlightedIndex === index
 
-		contentItem: Text {
+		contentItem: UI.Text {
 			text: root.textRole ? parent.modelData[root.textRole] : parent.modelData
 			elide: Text.ElideRight
-			color: root.theme.widget.fg
+			textFormat: Text.PlainText
 			verticalAlignment: Text.AlignVCenter
 			font: root.font
 		}
