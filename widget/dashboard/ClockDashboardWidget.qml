@@ -15,6 +15,8 @@ DashboardWidget {
 	customizeText: true
 	customizeAlignment: true
 	partsMovable: true
+	partsLayout: JSON.stringify(lines.map(line => line.fields.map(field =>
+		[field.type, field.pattern, field.format, field.alias, field.text])))
 	contentMargins: 4
 	gripSpace: false
 	implicitWidth: 188

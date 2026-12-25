@@ -56,6 +56,8 @@ Item {
 	property bool textEditing: false
 	// Whether parts can be dragged. See `dragParts`.
 	property bool partsMovable: false
+	// Tells whether a part's name still means the same part. Only for movable parts.
+	property string partsLayout: ""
 
 	default property alias content: contentArea.data
 	readonly property alias contentItem: contentArea

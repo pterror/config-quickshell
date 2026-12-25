@@ -66,7 +66,6 @@ ColumnLayout {
 
 	// Also types `text` at the end.
 	function focusSearch(text: string) {
-		if (settingsOpen) closeSettings()
 		query.forceActiveFocus()
 		if (text) query.insert(query.length, text)
 	}

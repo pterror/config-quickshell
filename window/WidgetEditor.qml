@@ -264,18 +264,18 @@ Item {
 	}
 
 	function undo() {
-		_forgetMovableParts()
-		Config.widgetHistory.undo()
+		_replay(() => Config.widgetHistory.undo())
 	}
 
 	function redo() {
-		_forgetMovableParts()
-		Config.widgetHistory.redo()
+		_replay(() => Config.widgetHistory.redo())
 	}
 
 	// Movable parts are named by their place, where another one may be afterwards.
-	function _forgetMovableParts() {
-		if (editedWidget?.partsMovable) parts = []
+	function _replay(change: var) {
+		const layout = editedWidget?.partsLayout
+		change()
+		if (editedWidget?.partsMovable && editedWidget.partsLayout !== layout) parts = []
 	}
 
 	// Returns whether it used the key. Escape is only used while something is selected.

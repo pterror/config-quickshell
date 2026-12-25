@@ -10,8 +10,8 @@ PanelSurface {
 	required property var widget
 	property var parts: []
 	property bool pickerOpen: false
-	// A color from the picker that is shown but not saved yet, or "".
-	property string _pendingColor: ""
+	// A color from the picker that is shown but not saved yet, as { color, save }, or null.
+	property var _pending: null
 	// Which color to set while the whole widget is selected.
 	property bool background: !(widget?.customizeText ?? false)
 
@@ -55,23 +55,43 @@ PanelSurface {
 	implicitHeight: content.implicitHeight + 2 * theme.panel.margins
 
 	onWidgetChanged: {
-		_pendingColor = ""
+		_savePending()
 		pickerOpen = false
 		background = !(widget?.customizeText ?? false)
 	}
-	onPartsChanged: _pendingColor = ""
-	onBackgroundChanged: _pendingColor = ""
+	// The selection can change before the picker reports that an edit is done.
+	onPartsChanged: _savePending()
+	onBackgroundChanged: _savePending()
 
 	function save(change: var, preview = false) {
-		if (!widget) return
-		if (parts.length) {
-			widget.savePartStyles(parts, change, preview)
-			return
+		if ("color" in change) _pending = null
+		else _savePending()
+		_saver()(change, preview)
+	}
+
+	// Returns a function that saves changes to what is selected now.
+	function _saver(): var {
+		const target = widget
+		const names = parts
+		const colorKey = background ? "panelColor" : "textColor"
+		return (change, preview) => {
+			// The widget may have been removed since.
+			if (!target?.instanceId) return
+			if (names.length) {
+				target.savePartStyles(names, change, preview)
+				return
+			}
+			const settings = {}
+			if ("color" in change) settings[colorKey] = change.color
+			if ("size" in change) settings.textSize = change.size
+			target.saveSettings(settings, preview)
 		}
-		const settings = {}
-		if ("color" in change) settings[background ? "panelColor" : "textColor"] = change.color
-		if ("size" in change) settings.textSize = change.size
-		widget.saveSettings(settings, preview)
+	}
+
+	function _savePending() {
+		const pending = _pending
+		_pending = null
+		pending?.save({ color: pending.color }, false)
 	}
 
 	// Takes the size as it is on screen, in points.
@@ -256,15 +276,14 @@ PanelSurface {
 			Layout.fillWidth: true
 			color: root.shownColor
 			onEdited: value => {
-				root._pendingColor = String(value)
-				root.save({ color: root._pendingColor }, true)
+				root._pending = { color: String(value), save: root._pending?.save ?? root._saver() }
+				root._pending.save({ color: root._pending.color }, true)
 			}
 			// Also fires without an edit, which must not replace a link to a theme color.
-			onEditingFinished: {
-				if (!root._pendingColor) return
-				root.save({ color: root._pendingColor })
-				root._pendingColor = ""
-			}
+			onEditingFinished: root._savePending()
+			// Would otherwise delete the widget.
+			Keys.onDeletePressed: {}
+			Keys.onPressed: event => { if (event.key === Qt.Key_Backspace) event.accepted = true }
 		}
 	}
 }
