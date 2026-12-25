@@ -51,11 +51,34 @@ Next to audio on the Pterror bottom bar, Bluetooth shows device icons and batter
 
 For in-panel Bluetooth PIN/passkey prompts and standalone iwd or ConnMan, install Python 3, `dbus-python`, and PyGObject in the environment that launches Quickshell. An existing BlueZ pairing agent can handle pairing when the in-panel agent is unavailable. Standalone wpa_supplicant uses Python 3 and `busctl`, with `rfkill` for supported radio toggles. The development shell includes those Python packages for local development.
 
+### controls
+
+Anything the shell lets you set can be set with a control of your choice, such as a hand crank for the volume. Choose the volume and microphone controls in the settings window, or add the **Control** widget and pick what it does.
+
+`controls.desktop` in `config.json` puts controls on the desktop. This gives the wallpaper four cranks:
+
+```json
+{
+  "controls": {
+    "desktop": [
+      { "control": "HandCrank", "drives": "WallpaperRotation", "x": 16, "y": 48 },
+      { "control": "HandCrank", "drives": "WallpaperZoom", "x": 16, "y": 180 },
+      { "control": "HandCrank", "drives": "WallpaperX", "x": 16, "y": 312 },
+      { "control": "HandCrank", "drives": "WallpaperY", "x": 16, "y": 444 }
+    ]
+  }
+}
+```
+
+They work with pictures, the 3D scene, and the hand-cranked video. Each screen keeps its own rotation, zoom, and position after a restart.
+
+To try every control without driving anything, search for “controls” in the launcher, or run `qs -p ~/.config/quickshell/controls.qml`. To add one, see [control/README.md](control/README.md).
+
 ### wallpaper hand crank
 
-Set `crankableImage.enabled` to `true` in `config.json` to use an image from your configured wallpaper folder. Drag the handle near the upper-left corner of each screen in a circle to rotate that screen’s wallpaper continuously. To add a travel stop, set `crankableImage.minimumAngle` or `crankableImage.maximumAngle` in degrees. Omit a limit or set it to `null` for unlimited travel in that direction.
+Set `crankableImage.enabled` to `true` in `config.json` to use an image from your configured wallpaper folder. Drag the handle near the upper-left corner of each screen in a circle to rotate that screen’s wallpaper continuously. To add a travel stop, set `crankableImage.minimumAngle` or `crankableImage.maximumAngle` in degrees, measured clockwise. Omit a limit or set it to `null` for unlimited travel in that direction. Set `crankableImage.control` to use another control than the crank.
 
-Set `crankableImage.showCrank` to `false` to hide the handle and keep the current angle for the running shell. Set it back to `true` to make more adjustments.
+Set `crankableImage.showCrank` to `false` to hide the handle and keep the current angle. Set it back to `true` to make more adjustments.
 
 ### hand-cranked video
 
