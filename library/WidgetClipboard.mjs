@@ -72,12 +72,15 @@ const widget = map({
 	settings,
 })
 
+// A list loaded from config.json isn't an Array until it has been through JSON.
+const plain = value => JSON.parse(JSON.stringify(value))
+
 export function encodeWidgets(widgets) {
-	return JSON.stringify({ quickshellWidgets: widgets.map(widget) }, null, 2)
+	return JSON.stringify({ quickshellWidgets: plain(widgets).map(widget) }, null, 2)
 }
 
 export function encodeFields(fields) {
-	return JSON.stringify({ quickshellClockFields: fields.map(field) }, null, 2)
+	return JSON.stringify({ quickshellClockFields: plain(fields).map(field) }, null, 2)
 }
 
 // Returns { widgets } or { fields }, or null if the text holds neither. `isAllowed` tells whether
