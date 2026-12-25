@@ -5,8 +5,8 @@ import qs.widget
 ShellRoot {
 	WLogout {
 		WLogoutButton {
-			command: "loginctl lock-screen"
-			keybind: Qt.Key_K
+			command: "loginctl lock-session"
+			keybind: Qt.Key_L
 			text: "Lock"
 			icon: "lock"
 		}

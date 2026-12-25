@@ -15,6 +15,12 @@ Variants {
 	property color buttonHoverColor: "#3700b3"
 	default property list<WLogoutButton> buttons
 
+	function dismiss() { Config._.wLogout.visible = false }
+	function run(button: WLogoutButton) {
+		dismiss()
+		button.exec()
+	}
+
 	model: Quickshell.screens
 	PanelWindow {
 		id: window
@@ -33,12 +39,12 @@ Variants {
 		contentItem {
 			focus: true
 			Keys.onPressed: event => {
-				if (event.key == Qt.Key_Escape) Qt.quit()
+				// A key still held from opening the menu must not choose an action.
+				if (event.isAutoRepeat) return
+				if (event.key == Qt.Key_Escape) root.dismiss()
 				else {
-					for (let i = 0; i < buttons.length; i++) {
-						let button = buttons[i]
-						if (event.key == button.keybind) button.exec()
-					}
+					const button = buttons.find(button => event.key == button.keybind)
+					if (button) root.run(button)
 				}
 			}
 		}
@@ -56,7 +62,7 @@ Variants {
 
 			MouseArea {
 				anchors.fill: parent
-				onClicked: Qt.quit()
+				onClicked: root.dismiss()
 
 				GridLayout {
 					anchors.centerIn: parent
@@ -83,7 +89,7 @@ Variants {
 								id: ma
 								anchors.fill: parent
 								hoverEnabled: true
-								onClicked: modelData.exec()
+								onClicked: root.run(modelData)
 							}
 
 							Image {

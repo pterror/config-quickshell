@@ -1,5 +1,5 @@
 import QtQuick
-import Quickshell.Io
+import Quickshell
 
 Item {
 	id: root
@@ -7,8 +7,6 @@ Item {
 	required property string text
 	required property string icon
 	property var keybind: null
-	Process { id: process;
-	//manageLifetime: false;
-	command: ["sh", "-c", root.command] }
-	function exec() { process.running = true; Qt.quit() }
+	// Detached, so the command outlives a shell reload or exit.
+	function exec() { Quickshell.execDetached(["sh", "-c", root.command]) }
 }
