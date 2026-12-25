@@ -9,7 +9,8 @@ import qs
 Item {
 	id: root
 	implicitWidth: 420
-	implicitHeight: 430
+	implicitHeight: focusedDevice ? 220 : 430
+	property BluetoothDevice focusedDevice: null
 	property bool active: visible
 	property string selectedAdapter: ""
 	property string message: ""
@@ -17,8 +18,9 @@ Item {
 	property var pairingDevice: null
 	property string inputStatus: "checking"
 	readonly property var adapters: Bluetooth.adapters.values
-	readonly property var adapter: adapters.find(item => item.adapterId === selectedAdapter) ?? Bluetooth.defaultAdapter
-	readonly property var devices: (adapter?.devices.values.slice() ?? [])
+	readonly property var adapter: focusedDevice?.adapter
+		?? adapters.find(item => item.adapterId === selectedAdapter) ?? Bluetooth.defaultAdapter
+	readonly property var devices: focusedDevice ? [focusedDevice] : (adapter?.devices.values.slice() ?? [])
 		.filter(device => device.paired || device.connected || device.deviceName || device.pairing)
 		.sort((a, b) => Number(b.connected) - Number(a.connected) || Number(b.paired) - Number(a.paired)
 			|| a.name.localeCompare(b.name))
@@ -40,7 +42,7 @@ Item {
 
 	Timer {
 		interval: 2500
-		running: root.active && (root.adapter?.enabled ?? false)
+		running: root.active && !root.focusedDevice && (root.adapter?.enabled ?? false)
 		repeat: true
 		triggeredOnStart: true
 		onTriggered: root.inputStatus = inputGuard.status()
@@ -73,9 +75,9 @@ Item {
 
 		RowLayout {
 			Layout.fillWidth: true
-			Text { text: qsTr("Bluetooth"); font.bold: true }
+			Text { text: root.focusedDevice ? qsTr("Bluetooth device") : qsTr("Bluetooth"); font.bold: true }
 			Switch {
-				visible: !!root.adapter
+				visible: !root.focusedDevice && !!root.adapter
 				checkable: false
 				enabled: root.adapter?.state !== BluetoothAdapterState.Blocked
 					&& (!root.adapter?.enabled || root.inputStatus === "ready")
@@ -96,7 +98,7 @@ Item {
 			Item { Layout.fillWidth: true }
 
 			PanelButton {
-				visible: !!root.adapter
+				visible: !root.focusedDevice && !!root.adapter
 				enabled: root.adapter?.enabled ?? false
 				text: root.scanAdapter ? qsTr("Stop scanning") : qsTr("Scan")
 				onClicked: {
@@ -113,7 +115,7 @@ Item {
 
 		ComboBox {
 			Layout.fillWidth: true
-			visible: root.adapters.length > 1
+			visible: !root.focusedDevice && root.adapters.length > 1
 			model: root.adapters.map(adapter => adapter.name || adapter.adapterId)
 			currentIndex: root.adapters.indexOf(root.adapter)
 			Accessible.name: qsTr("Bluetooth adapter")
@@ -122,7 +124,7 @@ Item {
 
 		Text {
 			Layout.fillWidth: true
-			visible: text !== ""
+			visible: !root.focusedDevice && text !== ""
 			wrapMode: Text.Wrap
 			color: Config._.style.widget.fg
 			text: !root.adapter ? qsTr("No Bluetooth adapter found")
@@ -268,6 +270,7 @@ Item {
 
 		RowLayout {
 			Layout.fillWidth: true
+			visible: !root.focusedDevice
 			Text {
 				visible: !!root.adapter
 				text: qsTr("Discoverable")

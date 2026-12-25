@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
 import qs.io
 import qs.component
@@ -15,6 +16,20 @@ PanelWindow {
 	id: root
 	property list<var> extraGrabWindows: []
 	readonly property var audio: Config.services.audio
+	readonly property MprisPlayer player: Config.mpris.currentPlayer
+	property Item popupButton: null
+	property Component popupContent: null
+	property BluetoothDevice bluetoothDevice: null
+
+	function togglePanel(button, content) {
+		if (popupButton === button) {
+			popupButton = null
+		} else {
+			popupContent = content
+			popupButton = button
+		}
+	}
+
 	anchors { left: true; right: true; bottom: true }
 	implicitHeight: 32 // Config._.style.hBar.height
 	color: "transparent"
@@ -22,6 +37,35 @@ PanelWindow {
 		if (this.WlrLayershell) {
 			this.WlrLayershell.layer = WlrLayer.Bottom
 			this.WlrLayershell.namespace = "shell:bar"
+		}
+	}
+
+	Component { id: bluetoothPanel; BluetoothPanel {} }
+	Component { id: bluetoothDevicePanel; BluetoothPanel { focusedDevice: root.bluetoothDevice } }
+
+	LazyLoader {
+		id: popupLoader
+		active: !!root.popupButton
+
+		PopupWindow {
+			id: popup
+			implicitWidth: contentLoader.item?.implicitWidth ?? 1
+			implicitHeight: contentLoader.item?.implicitHeight ?? 1
+			anchor.window: root
+			anchor.rect.x: Math.max(0, Math.min(root.width - implicitWidth,
+				(root.popupButton?.mapToItem(null, root.popupButton.width / 2, 0).x ?? 0) - implicitWidth / 2))
+			anchor.rect.y: -implicitHeight - Config._.style.popup.gap
+			extraGrabWindows: [root].concat(root.extraGrabWindows)
+			visible: true
+			onDismissed: Qt.callLater(() => {
+				if (popupLoader.item === popup && !popup.visible) root.popupButton = null
+			})
+
+			Loader {
+				id: contentLoader
+				anchors.fill: parent
+				sourceComponent: root.popupContent
+			}
 		}
 	}
 
@@ -123,72 +167,72 @@ PanelWindow {
 			implicitHeight: parent.height
 			anchors.left: parent.left
 
-			BarMeter {
-				Layout.fillHeight: true
-				source: Config.iconUrl("flat/cpu.svg")
-				fraction: CPUInfo.activeSec / CPUInfo.totalSec
-				text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
-				Accessible.name: qsTr("CPU usage %1").arg(text)
-			}
+			Repeater {
+				model: ["cpu", "io", "memory"]
 
-			BarMeter {
-				Layout.fillHeight: true
-				source: Config.iconUrl("flat/disk_io.svg")
-				fraction: CPUInfo.iowaitFraction
-				text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
-				Accessible.name: qsTr("I/O wait %1").arg(text)
-			}
+				MediaBarButton {
+					id: meter
+					activeButton: root.popupButton
+					onPanelRequested: (button, panel) => root.togglePanel(button, panel)
+					required property string modelData
+					readonly property bool cpu: modelData === "cpu"
+					readonly property bool ioWait: modelData === "io"
+					toolTip: cpu ? qsTr("CPU usage") : ioWait ? qsTr("I/O wait") : qsTr("Memory usage")
+					Accessible.name: qsTr("%1 %2").arg(toolTip).arg(meterReading.text)
+					panel: Component {
+						SystemMeterDetails {
+							metric: meter.modelData
+							title: meter.toolTip
+							reading: meterReading
+						}
+					}
 
-			BarMeter {
-				Layout.fillHeight: true
-				source: Config.iconUrl("flat/memory.svg")
-				fraction: MemoryInfo.used / MemoryInfo.total
-				text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
-				Accessible.name: qsTr("Memory usage %1").arg(text)
+					BarMeter {
+						id: meterReading
+						anchors.fill: parent
+						source: Config.iconUrl(meter.cpu ? "flat/cpu.svg" : meter.ioWait ? "flat/disk_io.svg" : "flat/memory.svg")
+						fraction: meter.cpu ? CPUInfo.activeSec / CPUInfo.totalSec
+							: meter.ioWait ? CPUInfo.iowaitFraction : MemoryInfo.used / MemoryInfo.total
+						text: qsTr("%1%").arg(Math.floor(fillFraction * 100))
+					}
+				}
 			}
 		}
 
 		RowLayout {
 			width: Math.max(0, Math.min(implicitWidth, rightRow.x - systemMeters.width - 2 * spacing))
 			x: Math.max(systemMeters.width + spacing, Math.min((parent.width - width) / 2, rightRow.x - width - spacing))
-			implicitHeight: parent.height
+			height: parent.height
 			anchors.verticalCenter: parent.verticalCenter
 			clip: true
 
-			RowLayout {
+			MediaTransport {
+				visible: !!root.player && rightRow.x - systemMeters.width - 2 * parent.spacing >= implicitWidth + 80
+				player: root.player
+				buttonSize: 24
+				iconSize: Config._.style.trayStatus.iconSize
+				spacing: 0
+			}
+
+			MediaBarButton {
+				activeButton: root.popupButton
+				onPanelRequested: (button, panel) => root.togglePanel(button, panel)
 				Layout.fillWidth: true
 				Layout.minimumWidth: 0
-				Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+				Layout.preferredWidth: mediaText.implicitWidth + Config._.style.button.margins * 2
+				Accessible.name: qsTr("Media controls")
+				Accessible.description: mediaText.text
+				toolTip: mediaText.text
+				panel: Component { MediaControls {} }
 
-				HoverItem {
-					Layout.fillWidth: true
-					Layout.minimumWidth: 0
-					onClicked: {
-						if (!mediaControlsLoader.active) mediaControlsLoader.loading = true;
-						else mediaControlsLoader.active = false;
-					}
-
-					Text {
-						id: mediaText
-						width: parent.width
-						elide: Text.ElideRight
-						text: ((Config.mpris.currentPlayer?.metadata["xesam:title"] ?? "") + " - " + (Config.mpris.currentPlayer?.metadata["xesam:artist"].join(", ") ?? "")).normalize("NFKC").toLowerCase()
-						LazyLoader {
-							id: mediaControlsLoader
-							PopupWindow {
-								anchor.window: root
-								anchor.rect.x: mediaText.mapToItem(rootRect, mediaText.width / 2, 0).x - mediaControls.width / 2
-								anchor.rect.y: -mediaControls.height - Config._.style.popup.gap
-								extraGrabWindows: [root].concat(root.extraGrabWindows)
-								visible: true
-								// Keep the loader's active/loading toggle in sync when
-								// HyprlandFocusGrab closes this popup via an outside click
-								// (see PopupWindow.dismissed doc comment).
-								onDismissed: Qt.callLater(() => mediaControlsLoader.active = false)
-								MediaControls { id: mediaControls }
-							}
-						}
-					}
+				Text {
+					id: mediaText
+					anchors.fill: parent
+					verticalAlignment: Text.AlignVCenter
+					elide: Text.ElideRight
+					textFormat: Text.PlainText
+					text: [root.player?.trackTitle, root.player?.trackArtist].filter(Boolean).join(" · ")
+						|| root.player?.identity || qsTr("Media")
 				}
 			}
 		}
@@ -209,69 +253,63 @@ PanelWindow {
 			implicitHeight: parent.height
 			anchors.right: parent.right
 
-			HoverItem {
-				id: volumeButton
-				Layout.fillHeight: true
-				contentMargin: 0
-				background: null
-				Accessible.name: qsTr("Audio settings")
-				active: volumeControlsLoader.active
-				onClicked: volumeControlsLoader.active = !volumeControlsLoader.active
+			Repeater {
+				model: [false, true]
 
-				RowLayout {
-					anchors.fill: parent
-
-					BarMeter {
-						Layout.fillHeight: true
-						fraction: root.audio.volume
-						text: qsTr("%1%").arg(Math.round(root.audio.volume * 100))
-						source: root.audio.muted ? Config.iconUrl("flat/speaker_muted.svg") :
-							root.audio.volume < 0.25 ? Config.iconUrl("flat/speaker_volume_very_low.svg") :
-							root.audio.volume < 0.50 ? Config.iconUrl("flat/speaker_volume_low.svg") :
-							root.audio.volume < 0.75 ? Config.iconUrl("flat/speaker_volume_medium.svg") :
-							Config.iconUrl("flat/speaker_volume_high.svg")
-					}
+				MediaBarButton {
+					id: meter
+					activeButton: root.popupButton
+					onPanelRequested: (button, panel) => root.togglePanel(button, panel)
+					required property bool modelData
+					readonly property bool microphone: modelData
+					readonly property real volume: microphone ? root.audio.micVolume : root.audio.volume
+					readonly property string deviceName: (microphone ? root.audio.micName : root.audio.name) ?? ""
+					toolTip: microphone ? qsTr("Microphone volume") : qsTr("Output volume")
+					Accessible.name: qsTr("%1 %2").arg(toolTip).arg(reading.text)
+					panel: Component { VolumeControls { channel: meter.microphone ? "input" : "output" } }
 
 					BarMeter {
-						Layout.fillHeight: true
-						fraction: root.audio.micVolume
-						text: qsTr("%1%").arg(Math.round(root.audio.micVolume * 100))
-						source: root.audio.micMuted ? Config.iconUrl("flat/microphone_muted.svg") : Config.iconUrl("flat/microphone.svg")
+						id: reading
+						anchors.fill: parent
+						fraction: meter.volume
+						text: qsTr("%1%").arg(Math.round(meter.volume * 100))
+						source: meter.microphone
+							? Config.iconUrl(root.audio.micMuted ? "flat/microphone_muted.svg" : "flat/microphone.svg")
+							: root.audio.muted ? Config.iconUrl("flat/speaker_muted.svg")
+							: fraction < 0.25 ? Config.iconUrl("flat/speaker_volume_very_low.svg")
+							: fraction < 0.50 ? Config.iconUrl("flat/speaker_volume_low.svg")
+							: fraction < 0.75 ? Config.iconUrl("flat/speaker_volume_medium.svg")
+							: Config.iconUrl("flat/speaker_volume_high.svg")
+
+						WheelHandler {
+							enabled: !!meter.deviceName
+							onWheel: event => {
+								const delta = event.angleDelta.y / 120
+								if (!delta) return
+								const volume = Math.max(0, Math.min(Math.max(1, meter.volume), meter.volume + 0.05 * delta))
+								if (meter.microphone) root.audio.setMicVolume(volume)
+								else root.audio.setVolume(volume)
+							}
+						}
 					}
-				}
-			}
-
-			LazyLoader {
-				id: volumeControlsLoader
-
-				PopupWindow {
-					anchor.window: root
-					anchor.rect.x: volumeButton.mapToItem(rootRect, volumeButton.width / 2, 0).x - volumeControls.width / 2
-					anchor.rect.y: -volumeControls.height - Config._.style.popup.gap
-					extraGrabWindows: [root].concat(root.extraGrabWindows)
-					visible: true
-					onDismissed: Qt.callLater(() => volumeControlsLoader.active = false)
-
-					VolumeControls { id: volumeControls }
 				}
 			}
 
 			BluetoothStatus {
-				anchorWindow: root
-				anchorItem: rootRect
-				extraGrabWindows: [root].concat(root.extraGrabWindows)
+				maxDeviceWidth: Math.floor(root.width / 3)
+				activeButton: root.popupButton
+				onPanelRequested: (button, device) => {
+					root.bluetoothDevice = device
+					root.togglePanel(button, device ? bluetoothDevicePanel : bluetoothPanel)
+				}
 			}
 
-			HoverItem {
-				id: networkButton
-				Layout.fillHeight: true
-				contentMargin: 0
-				background: null
+			MediaBarButton {
+				activeButton: root.popupButton
+				onPanelRequested: (button, panel) => root.togglePanel(button, panel)
 				Accessible.name: qsTr("Network settings")
 				toolTip: NetworkManager.accessPoint?.name || StandaloneWifi.currentName || NetworkManager.network || qsTr("Network settings")
-				toolTipBelow: false
-				active: networkLoader.active
-				onClicked: networkLoader.active = !networkLoader.active
+				panel: Component { NetworkPanel {} }
 
 				BarMeter {
 					anchors.fill: parent
@@ -285,22 +323,6 @@ PanelWindow {
 						: Config.iconUrl("flat/wifi_high.svg")
 						: NetworkManager.ethernetConnected ? Config.iconUrl("flat/network_wired.svg")
 						: Config.iconUrl("flat/wifi_disconnected.svg")
-				}
-			}
-
-			LazyLoader {
-				id: networkLoader
-
-				PopupWindow {
-					anchor.window: root
-					anchor.rect.x: Math.max(0, Math.min(root.width - panel.width,
-						networkButton.mapToItem(null, networkButton.width / 2, 0).x - panel.width / 2))
-					anchor.rect.y: -panel.height - Config._.style.popup.gap
-					extraGrabWindows: [root].concat(root.extraGrabWindows)
-					visible: true
-					onDismissed: Qt.callLater(() => networkLoader.active = false)
-
-					NetworkPanel { id: panel; anchors.fill: parent }
 				}
 			}
 

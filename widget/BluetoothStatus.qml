@@ -3,16 +3,15 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
 import qs.component
-import qs.widget.connectivity
 import qs
 
 RowLayout {
 	id: root
 	Layout.fillHeight: true
 
-	required property QsWindow anchorWindow
-	required property Item anchorItem
-	property list<var> extraGrabWindows: []
+	required property real maxDeviceWidth
+	property Item activeButton: null
+	signal panelRequested(Item button, BluetoothDevice device)
 
 	readonly property var connectedDevices: Bluetooth.devices.values
 		.filter(device => device.connected)
@@ -34,10 +33,10 @@ RowLayout {
 		Layout.fillHeight: true
 		Accessible.name: qsTr("Bluetooth settings")
 		Accessible.description: root.powered ? qsTr("Bluetooth is on") : qsTr("Bluetooth is off")
-		active: panelLoader.active
+		active: root.activeButton === bluetoothButton
 		toolTip: Accessible.description
 		toolTipBelow: false
-		onClicked: panelLoader.active = !panelLoader.active
+		onClicked: root.panelRequested(bluetoothButton, null)
 
 		Image {
 			anchors.centerIn: parent
@@ -50,7 +49,7 @@ RowLayout {
 	Flickable {
 		id: devices
 		visible: root.connectedDevices.length > 0
-		Layout.preferredWidth: Math.min(deviceRow.implicitWidth, Math.floor(root.anchorWindow.width / 3))
+		Layout.preferredWidth: Math.min(deviceRow.implicitWidth, root.maxDeviceWidth)
 		Layout.minimumWidth: 0
 		Layout.fillHeight: true
 		contentWidth: deviceRow.implicitWidth
@@ -82,7 +81,7 @@ RowLayout {
 					Layout.fillHeight: true
 					contentMargin: 0
 					background: null
-					active: panelLoader.active
+					active: root.activeButton === device
 					readonly property string name: modelData.name || modelData.address
 					readonly property string batteryText: modelData.batteryAvailable
 						? qsTr("%1%").arg(Math.round(modelData.battery * 100)) : ""
@@ -90,7 +89,7 @@ RowLayout {
 					Accessible.description: batteryText ? qsTr("%1 battery").arg(batteryText) : ""
 					toolTip: batteryText ? qsTr("%1 · %2 battery").arg(name).arg(batteryText) : name
 					toolTipBelow: false
-					onClicked: bluetoothButton.clicked()
+					onClicked: root.panelRequested(device, modelData)
 
 					BarMeter {
 						anchors.fill: parent
@@ -102,23 +101,6 @@ RowLayout {
 					}
 				}
 			}
-		}
-	}
-
-	LazyLoader {
-		id: panelLoader
-
-		PopupWindow {
-			id: popup
-			anchor.window: root.anchorWindow
-			anchor.rect.x: Math.max(0, Math.min(root.anchorWindow.width - popup.implicitWidth,
-				bluetoothButton.mapToItem(root.anchorItem, bluetoothButton.width / 2, 0).x - popup.implicitWidth / 2))
-			anchor.rect.y: -popup.implicitHeight - Config._.style.popup.gap
-			extraGrabWindows: root.extraGrabWindows
-			visible: true
-			onDismissed: Qt.callLater(() => panelLoader.active = false)
-
-			BluetoothPanel { anchors.fill: parent }
 		}
 	}
 }
