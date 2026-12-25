@@ -14,8 +14,8 @@
   - [ ] move widget positions/layout cache to a separate persisted state file
   - [ ] decide which generated/runtime values should never be serialized
 - [ ] proper notifications support
-  - [ ] notification center/history
-  - [ ] actionable notifications
+  - [x] notification center/history
+  - [x] actionable notifications
   - [ ] per-app styling and grouping
 - [ ] widget/data backlog
   - [ ] todos/tasks widget distinct from dated events

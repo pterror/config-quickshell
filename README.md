@@ -23,6 +23,14 @@ bindsym $mod+Tab exec qs ipc call desktop toggleWorkspaces
 
 For a checkout outside Quickshell's default config directory, include `--path /path/to/checkout/shell.qml` after `qs ipc`.
 
+### notifications
+
+The desktop preset is a notification server, so don't run another one such as Dunst or Mako next to it. Whichever starts first gets the notifications. If the other one quits, the shell takes over.
+
+Popups appear on the focused screen and wait while the pointer is on them. Critical ones stay until you dismiss them. Click a popup to open what it is about, if its app supports that.
+
+Add the **Notifications** widget to see the history and to turn on do not disturb, which holds back popups except critical ones. `qs ipc call desktop toggleDoNotDisturb` and the Hyprland global shortcut `quickshell:notifications:toggle_do_not_disturb` switch it too. The history keeps the last 200 notifications in `data/notifications.json`. `notifications` in `config.json` can change that limit and how long popups stay.
+
 ### settings
 
 `config.json` holds only the settings you've chosen. Edits to it apply right away, and removing a key returns that setting to its default. `config/ConfigBase.qml` lists the settings and their defaults.

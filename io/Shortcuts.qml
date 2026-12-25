@@ -16,6 +16,7 @@ Singleton {
 			if (Compositor.isHyprland || Compositor.isI3)
 				Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
 		}
+		function toggleDoNotDisturb(): void { NotificationStore.setDoNotDisturb(!NotificationStore.doNotDisturb) }
 	}
 
 	LazyLoader {
@@ -57,6 +58,12 @@ Singleton {
 				name: "motion:toggle_reduced_motion"
 				description: "toggle reduced motion (disables decorative animations like the CPU visualizer spin)"
 				onPressed: Config.set("reducedMotion", !Config._.reducedMotion)
+			}
+
+			GlobalShortcut {
+				name: "notifications:toggle_do_not_disturb"
+				description: "hold back or show notification popups"
+				onPressed: NotificationStore.setDoNotDisturb(!NotificationStore.doNotDisturb)
 			}
 
 			GlobalShortcut {
