@@ -186,6 +186,13 @@ Singleton {
 			defaultWidth: 280,
 			defaultHeight: 280,
 		},
+		NotificationsWidget: {
+			label: "Notifications",
+			keywords: "notification history center do not disturb",
+			component: notificationsWidgetComponent,
+			defaultWidth: 320,
+			defaultHeight: 360,
+		},
 		NotesWidget: {
 			label: "Notes",
 			component: notesWidgetComponent,
@@ -278,6 +285,7 @@ Singleton {
 	Component { id: widgetPaletteWidgetComponent; WidgetPaletteWidget {} }
 	Component { id: calendarWidgetComponent; CalendarWidget {} }
 	Component { id: eventsWidgetComponent; EventsWidget {} }
+	Component { id: notificationsWidgetComponent; NotificationsWidget {} }
 	Component { id: notesWidgetComponent; NotesWidget {} }
 	Component { id: launcherWidgetComponent; LauncherWidget {} }
 	Component { id: calculatorWidgetComponent; CalculatorWidget {} }
