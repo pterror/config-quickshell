@@ -6,18 +6,21 @@ import qs
 QQC.Button {
 	id: root
 
-	readonly property var theme: Config._.style
+	property var theme: Config._.style
 	leftPadding: theme.button.margins * 2
 	rightPadding: leftPadding
 	topPadding: theme.button.margins
 	bottomPadding: topPadding
 	hoverEnabled: true
+	Keys.onReturnPressed: click()
+	Keys.onEnterPressed: click()
 	opacity: enabled ? 1 : 0.5
 
 	contentItem: Text {
 		text: root.text
 		textFormat: Text.PlainText
 		elide: Text.ElideRight
+		theme: root.theme
 		color: root.theme.button.fg
 		horizontalAlignment: Text.AlignHCenter
 		verticalAlignment: Text.AlignVCenter
@@ -25,7 +28,8 @@ QQC.Button {
 
 	background: Rectangle {
 		radius: root.theme.button.radius
-		border.width: root.theme.button.border
+		// The theme may have no button outline, but keyboard focus still has to show.
+		border.width: root.visualFocus ? Math.max(1, root.theme.button.border) : root.theme.button.border
 		border.color: root.activeFocus ? root.theme.glass.borderHover : root.theme.button.outline
 		color: root.down || root.hovered ? root.theme.button.hoverBg : root.theme.button.bg
 

@@ -5,7 +5,7 @@ import qs
 QQC.Popup {
 	id: root
 
-	readonly property var theme: Config._.style
+	property var theme: Config._.style
 	readonly property int motionDuration: Config._.reducedMotion ? 0 : theme.button.animationDuration
 
 	popupType: QQC.Popup.Item

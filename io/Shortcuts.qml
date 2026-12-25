@@ -1,5 +1,6 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -9,9 +10,15 @@ import qs
 Singleton {
 	property bool launcherVisible: false
 
+	Connections {
+		target: SettingsControl
+		function onRequested() { launcherVisible = false }
+	}
+
 	IpcHandler {
 		target: "desktop"
 		function toggleLauncher(): void { launcherVisible = !launcherVisible }
+		function openSettings(): void { SettingsControl.show() }
 		function toggleWorkspaces(): void {
 			if (Compositor.isHyprland || Compositor.isI3)
 				Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
@@ -27,6 +34,12 @@ Singleton {
 				name: "launcher:toggle"
 				description: "open and close search and widgets"
 				onPressed: launcherVisible = !launcherVisible
+			}
+
+			GlobalShortcut {
+				name: "settings:open"
+				description: "open the settings window"
+				onPressed: SettingsControl.show()
 			}
 
 			GlobalShortcut {

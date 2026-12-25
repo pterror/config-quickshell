@@ -5,7 +5,7 @@ import qs
 QQC.TextField {
 	id: root
 
-	readonly property var theme: Config._.style
+	property var theme: Config._.style
 
 	implicitHeight: Math.max(36, contentHeight + topPadding + bottomPadding)
 	leftPadding: theme.panel.margins

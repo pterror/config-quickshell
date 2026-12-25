@@ -24,6 +24,7 @@ ShellRoot {
 	SystemdWLogout {}
 	InfoOsd {}
 	NotificationPopups {}
+	SettingsWindow {}
 	WidgetOverlay {
 		id: widgetOverlay
 		extraGrabWindows: [statBar, mediaBar]

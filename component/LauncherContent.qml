@@ -9,10 +9,9 @@ import qs.io.search
 ColumnLayout {
 	id: root
 	signal dismissed()
-	property bool settingsOpen: false
 	property bool collapseEmptyResults: false
 	property bool focusOnOpen: false
-	readonly property bool expanded: settingsOpen || !collapseEmptyResults || query.text.trim().length > 0
+	readonly property bool expanded: !collapseEmptyResults || query.text.trim().length > 0
 	spacing: theme.panel.margins
 
 	readonly property var results: {
@@ -38,11 +37,11 @@ ColumnLayout {
 
 	Search {
 		id: search
-		files.query: !root.settingsOpen && settings.files && !weather.match && !stocks.ticker
+		files.query: settings.files && !weather.match && !stocks.ticker
 			&& !currency.conversion && scopedProviders(query.text).length === 0 ? query.text : ""
-		currency.query: !root.settingsOpen && settings.currencyConversions ? query.text : ""
-		weather.query: !root.settingsOpen && settings.weather ? query.text : ""
-		stocks.query: !root.settingsOpen && settings.stockLinks ? query.text : ""
+		currency.query: settings.currencyConversions ? query.text : ""
+		weather.query: settings.weather ? query.text : ""
+		stocks.query: settings.stockLinks ? query.text : ""
 	}
 
 	function run(index: int) {
@@ -69,24 +68,16 @@ ColumnLayout {
 		if (focusOnOpen) query.forceActiveFocus()
 		WindowIndex.refetchClients()
 	}
-	function openSettings() {
-		settingsOpen = true
-		settingsButton.forceActiveFocus()
-	}
 
-	function closeSettings() {
-		settingsLoader.item?.save()
-		settingsOpen = false
-		query.forceActiveFocus()
+	function openSettings() {
+		SettingsControl.show("launcher")
+		dismissed()
 	}
 
 	Shortcut {
 		sequence: "Ctrl+,"
 		enabled: root.visible
-		onActivated: {
-			if (root.settingsOpen) root.closeSettings()
-			else root.openSettings()
-		}
+		onActivated: root.openSettings()
 	}
 
 	RowLayout {
@@ -94,7 +85,6 @@ ColumnLayout {
 		spacing: root.style.margins
 		LauncherField {
 			id: query
-			visible: !root.settingsOpen
 			Layout.fillWidth: true
 			focus: root.focusOnOpen
 			placeholderText: qsTr("Search")
@@ -109,56 +99,21 @@ ColumnLayout {
 			}
 		}
 
-		Text {
-			Layout.fillWidth: true
-			Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-			visible: root.settingsOpen
-			text: qsTr("Launcher settings")
-			font.family: Config._.font.family
-			font.pointSize: root.style.fontSize
-			color: root.style.fg
-		}
-
 		HoverIcon {
-			id: settingsButton
-			source: Config.iconUrl(root.settingsOpen ? "flat/close.svg" : "flat/settings.svg")
+			source: Config.iconUrl("flat/settings.svg")
 			size: query.implicitHeight
 			maxSize: Config._.style.iconButton.size
 			Layout.preferredWidth: size
 			Layout.preferredHeight: size
-			toolTip: root.settingsOpen ? qsTr("Close settings") : qsTr("Settings (Ctrl+,)")
-			Accessible.name: root.settingsOpen ? qsTr("Close launcher settings") : qsTr("Launcher settings")
-			onClicked: {
-				if (root.settingsOpen) root.closeSettings()
-				else root.openSettings()
-			}
-			Keys.onEscapePressed: if (root.settingsOpen) root.closeSettings()
-		}
-	}
-
-	Loader {
-		id: settingsLoader
-		Layout.fillWidth: true
-		Layout.fillHeight: true
-		active: root.settingsOpen
-		visible: active
-		sourceComponent: LauncherSettings {}
-		onLoaded: if (!Config._.reducedMotion) settingsFade.restart()
-		Keys.onEscapePressed: root.closeSettings()
-
-		NumberAnimation on opacity {
-			id: settingsFade
-			running: false
-			from: 0
-			to: 1
-			duration: root.theme.button.animationDuration
-			easing.type: Easing.OutCubic
+			toolTip: qsTr("Settings (Ctrl+,)")
+			Accessible.name: qsTr("Launcher settings")
+			onClicked: root.openSettings()
 		}
 	}
 
 	ListView {
 		id: list
-		visible: root.expanded && !root.settingsOpen
+		visible: root.expanded
 		Layout.fillWidth: true
 		Layout.fillHeight: true
 		clip: true

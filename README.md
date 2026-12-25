@@ -33,7 +33,13 @@ Add the **Notifications** widget to see the history and to turn on do not distur
 
 ### settings
 
-`config.json` holds only the settings you've chosen. Edits to it apply right away, and removing a key returns that setting to its default. `config/ConfigBase.qml` lists the settings and their defaults.
+Search for “settings” in the launcher, press Ctrl+, in it, or run `qs ipc call desktop openSettings` to open the settings window. Changes apply and save as you make them. A dot marks each setting you've changed, and **Reset** returns it to its default. Settings of a single widget are on the widget itself. On Hyprland, you can bind the `settings:open` global shortcut:
+
+```ini
+bind = SUPER, comma, global, quickshell:settings:open
+```
+
+`config.json` holds only the settings you've chosen. Edits to it apply right away, and removing a key returns that setting to its default. `config/ConfigBase.qml` lists the settings and their defaults, and `widget/settings/SettingsCatalog.qml` describes the ones in the window.
 
 ### network and Bluetooth
 
@@ -74,11 +80,11 @@ Open search and your saved widgets together with **Super+Space** in the pterror 
 - Use `$AAPL` or `stock AAPL` for a quote. Add a [Twelve Data](https://twelvedata.com/) API key in Settings to show the price, change, and timestamp in the launcher. The key is saved in the local `config.json`. Enter on the result opens Yahoo Finance.
 - Type a hostname such as `example.com` and select it to open it over HTTPS. The launcher checks hostname syntax and the suffix against the bundled IANA snapshot. It accepts ASCII labels, including Punycode. A word such as `instagram` can also suggest `instagr.am` after the other results. The launcher lists every one-dot split that has a valid hostname and an IANA-listed suffix.
 - Search for installed games from Steam, itch.io, Lutris, or Heroic. Use `games` to search every enabled library, or use `steam`, `itch`, `lutris`, or `heroic` to narrow the search. Each manager has its own toggle and local snapshot, which refreshes in the background. Results launch through the matching client.
-- Use `web`, `ddg`, `google`, or `brave` and press Enter to open results in your browser. Set `launcher.webSearchEngine` in `config.json` to `ddg`, `google`, or `brave` to choose the engine for `web`. The default is DuckDuckGo.
-- Use `pkg` to choose an available package source. Direct prefixes include `nix`, `flatpak`, `apt`, `pacman`, `dnf`, `zypper`, `apk`, `portage`, `xbps`, `slackpkg`, `eopkg`, `guix`, `urpmi`, and `snap`. Press Enter to start the lookup. The launcher keeps the results open and caches them for five minutes. Press Enter on a package to copy its reference or app ID. Slackware search reads the local Slackpkg index at `/var/lib/slackpkg/CHECKSUMS.md5`. Set `launcher.slackpkgIndex` in `config.json` if Slackpkg uses a different cache directory.
-- Type a file or folder name in the main search box. File matches join the results after three characters. Launcher Settings controls the search folders, depth, and visibility of hidden entries. Depth 0 searches one level and depth -1 removes the depth cap. Each scan still has a time and entry budget and returns up to 30 matches. The default scope is home’s top level plus Desktop, Documents, and Downloads.
+- Use `web`, `ddg`, `google`, or `brave` and press Enter to open results in your browser. Choose the engine for `web` in the settings window. The default is DuckDuckGo.
+- Use `pkg` to choose an available package source. Direct prefixes include `nix`, `flatpak`, `apt`, `pacman`, `dnf`, `zypper`, `apk`, `portage`, `xbps`, `slackpkg`, `eopkg`, `guix`, `urpmi`, and `snap`. Press Enter to start the lookup. The launcher keeps the results open and caches them for five minutes. Press Enter on a package to copy its reference or app ID. Slackware search reads the local Slackpkg index at `/var/lib/slackpkg/CHECKSUMS.md5`. Choose another index file in the settings window if Slackpkg uses a different cache directory.
+- Type a file or folder name in the main search box. File matches join the results after three characters. The **Launcher** section of the settings window controls the search folders, depth, and visibility of hidden entries. Depth 0 searches one level and depth -1 removes the depth cap. Each scan still has a time and entry budget and returns up to 30 matches. The default scope is home’s top level plus Desktop, Documents, and Downloads.
 
-Open **Settings** inside the launcher to switch providers on or off. The city, quote key, and file search options save automatically as you edit them. The provider toggles are also available under `launcher` in `config.json`.
+Use the gear or Ctrl+, in the launcher to switch providers on or off. The provider toggles are also available under `launcher` in `config.json`.
 
 ```json
 {
