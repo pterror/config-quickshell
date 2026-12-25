@@ -15,7 +15,7 @@ RowLayout {
 	property list<var> extraGrabWindows: []
 
 	Repeater {
-		model: SystemTray.items.values
+		model: SystemTray.items
 
 		HoverIcon {
 			id: icon
