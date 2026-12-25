@@ -58,6 +58,36 @@ Singleton {
 		}
 	}
 
+	// Asks a window to close. It may ask about unsaved work first.
+	function closeWindow(target) {
+		const key = normalizeAddress(target)
+		const client = clientsByAddress[key] ?? null
+		if (client?.toplevel) client.toplevel.close()
+		else if (Compositor.isHyprland) H.Hyprland.dispatch(`closewindow address:0x${key}`)
+		else if (Compositor.isI3 && key) I.I3.dispatch(`[con_id=${key}] kill`)
+	}
+
+	// The window with the keyboard. While the shell has it, the one that had it last, unless that
+	// one is on another workspace by now.
+	function currentWindow(): Toplevel {
+		if (ToplevelManager.activeToplevel) return ToplevelManager.activeToplevel
+		const window = _lastActive
+		if (!window) return null
+		const workspace = Compositor.focusedWorkspace
+		if (!workspace) return window
+		return clientsData.some(client => client.workspace.id === workspace.id && (client.toplevel
+			? client.toplevel === window : client.title === window.title && client.class === window.appId)) ? window : null
+	}
+
+	property Toplevel _lastActive: null
+
+	Connections {
+		target: ToplevelManager
+		function onActiveToplevelChanged() {
+			if (ToplevelManager.activeToplevel) root._lastActive = ToplevelManager.activeToplevel
+		}
+	}
+
 	function parseHyprClients(text) {
 		const data = JSON.parse(text)
 		const clients = data.map(client => {
@@ -295,5 +325,8 @@ Singleton {
 		}
 	}
 
-	Component.onCompleted: refetchClients()
+	Component.onCompleted: {
+		_lastActive = ToplevelManager.activeToplevel
+		refetchClients()
+	}
 }
