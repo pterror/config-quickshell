@@ -522,6 +522,14 @@ Singleton {
 			property var instances: []
 		}
 
+		property QtObject notifications: QtObject {
+			// Holds back popups, except critical ones. They still go to the history.
+			property bool doNotDisturb: false
+			// How long a popup stays, in ms, if its app leaves that to the desktop.
+			property int popupDuration: 6000
+			property int historyLimit: 200
+		}
+
 		property QtObject crankableImage: QtObject {
 			property bool enabled: false
 			property bool showCrank: true
