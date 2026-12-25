@@ -81,7 +81,7 @@ Rectangle {
 
 			Text {
 				Layout.fillWidth: true
-				text: NotificationStore.appOf(root.notification)
+				text: NotificationStore.nameOf(root.notification)
 				textFormat: Text.PlainText
 				elide: Text.ElideRight
 				font.pointSize: root.theme.widget.fontSize - 2
@@ -104,7 +104,7 @@ Rectangle {
 
 			NotificationIcon {
 				Layout.alignment: Qt.AlignTop
-				size: 48
+				size: root.theme.notification.imageSize
 				source: NotificationStore.imageOf(root.notification)
 			}
 

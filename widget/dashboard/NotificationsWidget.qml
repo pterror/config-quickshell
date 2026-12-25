@@ -22,8 +22,9 @@ DashboardWidget {
 	readonly property var rowsByKey: {
 		const groups = new Map()
 		for (const entry of NotificationStore.entries) {
-			if (!groups.has(entry.app)) groups.set(entry.app, [])
-			groups.get(entry.app).push(entry)
+			const app = NotificationStore.nameOf(entry)
+			if (!groups.has(app)) groups.set(app, [])
+			groups.get(app).push(entry)
 		}
 		const rows = new Map()
 		for (const [app, entries] of groups) {

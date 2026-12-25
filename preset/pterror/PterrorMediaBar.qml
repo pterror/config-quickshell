@@ -9,6 +9,7 @@ import qs.io
 import qs.component
 import qs.widget
 import qs.widget.connectivity
+import qs.widget.dashboard
 import qs
 import "root:/library/Units.mjs" as Units
 
@@ -105,7 +106,7 @@ PanelWindow {
 			anchors.fill: parent
 			z: -1
 			radius: Config._.style.rectangle.radius
-			color: "#10e0ffff"
+			color: rate.trackColor
 
 			// Clip full-width shapes at the split so narrow fills keep the track's corner profile.
 			Item {
@@ -324,6 +325,34 @@ PanelWindow {
 						: Config.iconUrl("flat/wifi_high.svg")
 						: NetworkManager.ethernetConnected ? Config.iconUrl("flat/network_wired.svg")
 						: Config.iconUrl("flat/wifi_disconnected.svg")
+				}
+			}
+
+			MediaBarButton {
+				activeButton: root.popupButton
+				onPanelRequested: (button, panel) => root.togglePanel(button, panel)
+				Accessible.name: qsTr("Notifications")
+				toolTip: [NotificationStore.unreadCount ? qsTr("%1 unread").arg(NotificationStore.unreadCount) : qsTr("Notifications"),
+					NotificationStore.doNotDisturb ? qsTr("Do not disturb is on") : ""].filter(Boolean).join(" · ")
+				panel: Component {
+					NotificationsWidget {
+						x: 0
+						y: 0
+						implicitWidth: 380
+						preferredContentHeight: 440
+						readonly property int unread: NotificationStore.unreadCount
+						onUnreadChanged: if (unread) Qt.callLater(NotificationStore.markAllRead)
+						Component.onCompleted: NotificationStore.markAllRead()
+					}
+				}
+
+				BarMeter {
+					anchors.fill: parent
+					showMeter: false
+					reservePercentage: false
+					color: Config._.style.widget.accent
+					text: NotificationStore.unreadCount > 99 ? qsTr("99+") : NotificationStore.unreadCount || ""
+					source: Config.iconUrl(NotificationStore.doNotDisturb ? "flat/bell_off.svg" : "flat/bell.svg")
 				}
 			}
 

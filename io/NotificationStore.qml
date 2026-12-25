@@ -17,7 +17,9 @@ import "../library/NotificationText.mjs" as NotificationText
 // id              unique, in epoch ms
 // notificationId  its ID on the bus, only meaningful while this process runs
 // time            when it arrived or was last replaced, in epoch ms
-// app, summary    plain text on a single line
+// app             its name, or "" if it was unknown at the time, so show it with nameOf()
+// summary         plain text on a single line
+// unread          whether the user has neither dismissed it nor opened the history since
 // body            may hold markup, so draw it with NotificationBody
 // appIcon, desktopEntry  as the app sent them, for iconOf()
 // image           URL of its picture, or "" if it was sent as pixels, which aren't kept
@@ -34,6 +36,7 @@ Singleton {
 
 	readonly property bool doNotDisturb: Config._.notifications.doNotDisturb
 	readonly property var entries: adapter.entries
+	readonly property int unreadCount: entries.filter(entry => entry.unread).length
 
 	// Beyond this many the oldest live notification expires, critical ones last.
 	readonly property int _liveLimit: 100
@@ -54,12 +57,21 @@ Singleton {
 
 	// Clearing something from the history also dismisses it if it is still live.
 	function removeEntry(id: real) { _removeEntries(entry => entry.id === id) }
-	function removeApp(app: string) { _removeEntries(entry => entry.app === app) }
+	function removeApp(app: string) { _removeEntries(entry => nameOf(entry) === app) }
 	function removeAll() { _removeEntries(() => true) }
 
-	function appOf(notification: Notification): string {
-		return NotificationText.singleLine(notification.appName, 80)
-			|| (DesktopEntries.byId(notification.desktopEntry)?.name ?? "") || qsTr("Unknown app")
+	function markAllRead() { _markRead(() => true) }
+
+	// The app's name. Takes a notification or an entry.
+	function nameOf(source: var): string {
+		return NotificationText.singleLine(source.app ?? source.appName, 80)
+			|| (_desktopEntry(source.desktopEntry)?.name ?? "") || qsTr("Unknown app")
+	}
+
+	// The apps are still being read for a moment after the shell starts, so a binding on this has to
+	// depend on them.
+	function _desktopEntry(id: string): var {
+		return DesktopEntries.applications.values.length && id ? DesktopEntries.byId(id) : null
 	}
 
 	function summaryOf(notification: Notification): string {
@@ -73,7 +85,7 @@ Singleton {
 	// The URL of an app's icon, or "". Takes a notification or an entry.
 	function iconOf(source: var): string {
 		const desktopEntry = source.desktopEntry
-			? DesktopEntries.byId(source.desktopEntry) : DesktopEntries.heuristicLookup(source.app ?? source.appName)
+			? _desktopEntry(source.desktopEntry) : DesktopEntries.heuristicLookup(source.app ?? source.appName)
 		return _iconUrl(source.appIcon) || _iconUrl(desktopEntry?.icon ?? "")
 	}
 
@@ -86,6 +98,12 @@ Singleton {
 
 	function _iconUrl(icon: string): string {
 		return icon && (NotificationText.localFile(icon) || Quickshell.iconPath(icon, true))
+	}
+
+	function _markRead(matches: var) {
+		if (!adapter.entries.some(entry => entry.unread && matches(entry))) return
+		adapter.entries = adapter.entries.map(entry => entry.unread && matches(entry) ? Object.assign({}, entry, { unread: false }) : entry)
+		_save()
 	}
 
 	function _removeEntries(matches: var) {
@@ -119,7 +137,8 @@ Singleton {
 			id: tracker.entryId,
 			notificationId: notification.id,
 			time: Date.now(),
-			app: appOf(notification),
+			app: NotificationText.singleLine(notification.appName, 80),
+			unread: true,
 			summary: summaryOf(notification),
 			body: bodyOf(notification),
 			appIcon: _short(notification.appIcon),
@@ -219,7 +238,8 @@ Singleton {
 				function onActionsChanged() { replaced.start() }
 				function onHintsChanged() { replaced.start() }
 				function onImageChanged() { replaced.start() }
-				function onClosed() {
+				function onClosed(reason) {
+					if (reason === NotificationCloseReason.Dismissed) root._markRead(entry => entry.id === tracker.entryId)
 					root._trackers = root._trackers.filter(other => other !== tracker)
 					tracker.destroy()
 				}

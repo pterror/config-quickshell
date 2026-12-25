@@ -319,6 +319,7 @@ QtObject {
 				help: qsTr("Holds back pop-ups, except critical ones. They still go to the history.") },
 			{ path: "notifications.popupDuration", type: "number", from: 1000, to: 60000, step: 500, unit: qsTr("ms"), label: qsTr("Hide pop-ups after"),
 				help: qsTr("Unless the app sets a time itself. Critical ones stay until you dismiss them."), keywords: "timeout duration" },
+			{ path: "style.notification.imageSize", type: "number", from: 16, to: 96, step: 4, unit: qsTr("px"), label: qsTr("Picture size"), keywords: "avatar profile image" },
 			{ path: "notifications.historyLimit", type: "number", from: 0, to: 1000, step: 10, label: qsTr("Notifications to keep in the history") },
 			{ path: "style.notification.width", type: "number", from: 200, to: 800, step: 10, unit: qsTr("px"), label: qsTr("Pop-up width"), keywords: "size" },
 		] },
