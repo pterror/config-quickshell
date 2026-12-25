@@ -20,6 +20,8 @@ Rectangle {
 	property real minAmplitude: 0.1
 	property real dragDuration: 4 // in seconds
 	property bool setTimeDelta: true
+	// Whether the hands of this clock are what Time.timeDelta comes from.
+	property bool _shiftsTime: false
 	property bool hourDragged: false
 	property real hourDragAmplitude: 0
 	property real hourDragAngle: 0
@@ -42,10 +44,13 @@ Rectangle {
 	onSetTimeDeltaChanged: {
 		if (setTimeDelta) return
 		Time.timeDelta = 0
+		_shiftsTime = false
 	}
 
+	Component.onDestruction: if (_shiftsTime) Time.timeDelta = 0
+
 	FrameAnimation {
-		running: secondHandVisible || hourDragged || minuteDraged || secondDragged
+		running: secondHandVisible || hourDragged || minuteDragged || secondDragged
 		onTriggered: {
 			actualSecondAngle = -(Number(new Date()) / 1000 % 60 * (360 / 60))
 			if (hourDragged) {
@@ -87,6 +92,10 @@ Rectangle {
 					(actualHourAngle - hourAngle) / 30 /* 1 / 30 = 12 / 360 */ * 3600000 +
 					(actualMinuteAngle - minuteAngle) / 6 /* 1 / 6 = 60 / 360 */ * 60000 +
 					(actualSecondAngle - secondAngle) / 6 /* 1 / 6 = 60 / 360 */ * 1000
+				_shiftsTime = true
+			} else if (_shiftsTime) {
+				Time.timeDelta = 0
+				_shiftsTime = false
 			}
 		}
 	}
@@ -112,7 +121,10 @@ Rectangle {
 				case "second": { updateSecondDrag(coord); break }
 			}
 		}
-		onReleased: {
+		onReleased: release()
+		onCanceled: release()
+
+		function release() {
 			switch (draggingHand) {
 				case "hour": { startHourSpring(); break }
 				case "minute": { startMinuteSpring(); break }
@@ -159,6 +171,7 @@ Rectangle {
 			anchors.rightMargin: -8
 			cursorShape: Qt.PointingHandCursor
 			onReleased: startHourSpring()
+			onCanceled: startHourSpring()
 			onPositionChanged: updateHourDrag(mapToItem(root, mouseX, mouseY))
 		}
 	}
@@ -202,6 +215,7 @@ Rectangle {
 			anchors.rightMargin: -8
 			cursorShape: Qt.PointingHandCursor
 			onReleased: startMinuteSpring()
+			onCanceled: startMinuteSpring()
 			onPositionChanged: updateMinuteDrag(mapToItem(root, mouseX, mouseY))
 		}
 	}
@@ -244,6 +258,7 @@ Rectangle {
 			anchors.rightMargin: -8
 			cursorShape: Qt.PointingHandCursor
 			onReleased: startSecondSpring()
+			onCanceled: startSecondSpring()
 			onPositionChanged: updateSecondDrag(mapToItem(root, mouseX, mouseY))
 		}
 	}
