@@ -16,17 +16,40 @@ Widget {
 	required property int workspaceHeight
 	required property var clients
 	property bool special: false
-	property real scale: width / workspaceWidth
+	property bool livePreviews: Config._.liveWindowPreviews
+	property bool fitHeight: false
+	property bool framed: true
+	property bool highlighted: false
+	property bool showLabel: true
+	property bool activateWindows: true
+	property bool closeOverviewOnActivate: true
+	property bool captureEnabled: true
+	readonly property real widthScale: width / Math.max(1, workspaceWidth)
+	readonly property real previewScale: fitHeight ? Math.min(widthScale, height / Math.max(1, workspaceHeight)) : widthScale
+	readonly property real previewX: (width - workspaceWidth * previewScale) / 2
+	readonly property real previewY: (height - workspaceHeight * previewScale) / 2
 	anchors.margins: 0
-	color: mouseArea.containsMouse ? Config._.style.widget.hoverBg : Config._.style.widget.bg
-	border.color: special ? Config._.style.workspacesOverview.specialOutline : Config._.style.widget.outline
-	border.width: special ? Config._.style.workspacesOverview.specialBorder : Config._.style.widget.border
+	clip: true
+	color: mouseArea.containsMouse ? Config._.style.widget.hoverBg : (framed ? Config._.style.widget.bg : "transparent")
+	border.color: highlighted || activeFocus ? Config._.style.accentFg : special ? Config._.style.workspacesOverview.specialOutline : Config._.style.widget.outline
+	border.width: !framed ? 0 : special ? Config._.style.workspacesOverview.specialBorder : Config._.style.widget.border
 	Behavior on color { PropertyAnimation { duration: 100 } }
 	width: 200
-	height: workspaceHeight * scale
+	height: workspaceHeight * widthScale
+	activeFocusOnTab: true
+	Accessible.role: Accessible.Button
+	Accessible.name: qsTr("Switch to workspace %1").arg(workspaceName || String(workspaceId))
+	Accessible.onPressAction: activateWorkspace()
+	Keys.onReturnPressed: activateWorkspace()
+	Keys.onSpacePressed: activateWorkspace()
+
+	function activateWorkspace() {
+		Config.services.compositor.focusWorkspace(workspaceName || String(workspaceId))
+		if (closeOverviewOnActivate) Config._.workspacesOverview.visible = false
+	}
 
 	Text {
-		visible: special
+		visible: root.showLabel && root.special
 		text: root.workspaceName.replace(/^special:/i, "")
 		color: Config._.style.workspacesOverview.specialOutline
 		anchors.top: parent.top
@@ -41,10 +64,7 @@ Widget {
 		hoverEnabled: true
 		anchors.fill: parent
 		cursorShape: Qt.PointingHandCursor
-		onClicked: {
-			Config.services.compositor.focusWorkspace(special ? workspaceName : String(workspaceId));
-			Config._.workspacesOverview.visible = false;
-		}
+		onClicked: root.activateWorkspace()
 	}
 
 	Repeater {
@@ -53,20 +73,20 @@ Widget {
 		ClippingRectangle {
 			id: rect
 			required property var modelData
-			x: modelData.x * root.scale
-			y: modelData.y * root.scale
-			width: modelData.width * root.scale
-			height: modelData.height * root.scale
+			x: root.previewX + modelData.x * root.previewScale
+			y: root.previewY + modelData.y * root.previewScale
+			width: modelData.width * root.previewScale
+			height: modelData.height * root.previewScale
 			radius: Config._.style.widget.radius
 
 			ScreencopyView {
 				anchors.fill: parent
-				captureSource: modelData.toplevel
-				live: Config._.liveWindowPreviews
+				captureSource: root.captureEnabled ? modelData.toplevel : null
+				live: root.livePreviews
 
 				Rectangle {
 					anchors.fill: parent
-					color: windowMouseArea.containsMouse ? Config._.style.widget.hoverBg : "transparent"
+					color: root.activateWindows && windowMouseArea.containsMouse ? Config._.style.widget.hoverBg : "transparent"
 					Behavior on color { PropertyAnimation { duration: 150 } }
 				}
 
@@ -84,12 +104,13 @@ Widget {
 
 			MouseArea {
 				id: windowMouseArea
+				enabled: root.activateWindows
 				hoverEnabled: true
 				anchors.fill: parent
 				cursorShape: Qt.PointingHandCursor
 				onClicked: {
 					WindowIndex.focusWindow(modelData.address)
-					Config._.workspacesOverview.visible = false
+					if (root.closeOverviewOnActivate) Config._.workspacesOverview.visible = false
 				}
 			}
 		}

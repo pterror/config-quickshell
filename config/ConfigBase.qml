@@ -442,6 +442,7 @@ Singleton {
 			property JsonObject workspacesOverview: JsonObject {
 				property bool visible: false
 				property bool showSpecial: false
+				property bool livePreviews: true
 			}
 
 			property JsonObject wLogout: JsonObject {

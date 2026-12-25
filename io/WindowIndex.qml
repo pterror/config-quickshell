@@ -20,13 +20,12 @@ Singleton {
 
 	function matchToplevel(address, title, klass) {
 		const normalized = normalizeAddress(address)
-		for (const toplevel of Compositor.toplevels?.values ?? []) {
-			if (normalizeAddress(toplevel?.address) === normalized)
-				return toplevel?.wayland ?? toplevel
-			if (toplevel?.title === title && (!klass || toplevel?.appId === klass))
-				return toplevel
-		}
-		return null
+		const toplevels = Compositor.toplevels?.values ?? []
+		const exact = normalized && toplevels.find(toplevel => normalizeAddress(toplevel?.address) === normalized)
+		if (exact) return Compositor.isHyprland ? exact.wayland : exact
+		const match = toplevels.find(toplevel => toplevel.title === title
+			&& (!klass || (toplevel.wayland?.appId ?? toplevel.appId) === klass))
+		return (Compositor.isHyprland ? match?.wayland : match) ?? null
 	}
 
 	function setClients(clients) {
@@ -134,7 +133,8 @@ Singleton {
 
 	function recomputeHyprlandWorkspaces(includeSpecial = false) {
 		const result = Array.from({ length: Config._.workspaceCount }, (_, i) => ({
-			id: i,
+			id: i + 1,
+			name: String(i + 1),
 			x: 0,
 			y: 0,
 			width: 1920,
@@ -152,8 +152,6 @@ Singleton {
 			if (isSpecial) {
 				if (!includeSpecial)
 					continue
-			} else if (!/^\d+$/.test(workspace.name)) {
-				continue
 			}
 
 			const screen = Quickshell.screens.find(value => value.name === workspace.monitor?.name)
@@ -170,8 +168,10 @@ Singleton {
 
 			if (isSpecial)
 				specialResult.push(entry)
-			else
+			else if (workspace.id >= 1 && workspace.id <= Config._.workspaceCount)
 				result[workspace.id - 1] = entry
+			else
+				result.push(entry)
 
 			byId[workspace.id] = entry
 		}
@@ -190,7 +190,7 @@ Singleton {
 				height: client.size[1],
 				class: client.class,
 				title: client.title,
-				toplevel: client.toplevel,
+				toplevel: client.toplevel ?? matchToplevel(client.address, client.title, client.class),
 			})
 		}
 
@@ -235,7 +235,7 @@ Singleton {
 				height: client.size[1],
 				class: client.class,
 				title: client.title,
-				toplevel: client.toplevel,
+				toplevel: client.toplevel ?? matchToplevel(client.address, client.title, client.class),
 			})
 		}
 
@@ -275,19 +275,20 @@ Singleton {
 	}
 
 	Connections {
-		target: Compositor.isI3 ? Compositor : null
+		target: Compositor
 
 		function onRawEvent(event) {
-			if (event.type === "window" || event.type === "workspace")
-				i3TreeRefresh.restart()
+			if (event.type === "window" || event.type === "workspace"
+				|| /^(openwindow|closewindow|movewindow(v2)?|windowtitle(v2)?|fullscreen|changefloatingmode|monitor(added|removed)(v2)?)$/.test(event.name ?? ""))
+				clientRefresh.restart()
 		}
 	}
 
 	Timer {
-		id: i3TreeRefresh
+		id: clientRefresh
 		interval: 50
 		onTriggered: {
-			if (i3TreeProcess.running)
+			if (i3TreeProcess.running || hyprClientsProcess.running)
 				restart()
 			else
 				root.refetchClients()

@@ -53,24 +53,27 @@ LazyLoader {
 			Keys.onEscapePressed: Config._.workspacesOverview.visible = false
 			color: Config._.style.workspacesOverview.bg
 			radius: Config._.style.panel.radius
-			implicitWidth: grid.implicitWidth + Config._.style.panel.margins * 2
-			implicitHeight: grid.implicitHeight + Config._.style.panel.margins * 2
+			implicitWidth: grid.implicitWidth + grid.anchors.margins * 2
+			implicitHeight: grid.implicitHeight + grid.anchors.margins * 2
 
 			GridLayout {
 				id: grid
 				anchors.fill: parent
-				anchors.margins: Config._.style.panel.margins
-				columns: root.columns
+				anchors.margins: window.workspaces.length === 1 ? 0 : Config._.style.panel.margins
+				columns: Math.max(1, Math.min(root.columns, window.workspaces.length))
 				rows: root.rows
-				columnSpacing: root.spacing
-				rowSpacing: root.spacing
+				columnSpacing: window.workspaces.length === 1 ? 0 : root.spacing
+				rowSpacing: columnSpacing
 
 				Repeater {
 					model: workspaces
 
 					WorkspaceOverview {
 						required property var modelData
-						width: Math.min(maxWidth, (1920 - 64) / columns)
+						Layout.preferredWidth: Math.min(root.maxWidth, ((window.screen?.width ?? 1920) - 64) / grid.columns)
+						Layout.preferredHeight: width * workspaceHeight / Math.max(1, workspaceWidth)
+						livePreviews: Config._.workspacesOverview.livePreviews
+						showLabel: window.workspaces.length > 1
 						workspaceId: modelData.id
 						workspaceName: modelData.name ?? ""
 						workspaceWidth: modelData.width
