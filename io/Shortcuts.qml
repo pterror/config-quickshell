@@ -24,6 +24,7 @@ Singleton {
 			if (Compositor.isHyprland || Compositor.isI3)
 				Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
 		}
+		function lock(): void { SessionLock.lock() }
 		function toggleDoNotDisturb(): void { NotificationStore.setDoNotDisturb(!NotificationStore.doNotDisturb) }
 	}
 
@@ -53,6 +54,12 @@ Singleton {
 				name: "wlogout:toggle"
 				description: "open and close the logout menu"
 				onPressed: Config._.wLogout.visible = !Config._.wLogout.visible
+			}
+
+			GlobalShortcut {
+				name: "session:lock"
+				description: "lock the screen"
+				onPressed: SessionLock.lock()
 			}
 
 			GlobalShortcut {

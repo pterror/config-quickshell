@@ -1,11 +1,14 @@
 import QtQuick
 import Quickshell
 import qs.widget
+import qs.io
 
 ShellRoot {
 	WLogout {
 		WLogoutButton {
 			command: "loginctl lock-session"
+			// Works without logind too.
+			function exec() { SessionLock.lock() }
 			keybind: Qt.Key_L
 			text: "Lock"
 			icon: "lock"

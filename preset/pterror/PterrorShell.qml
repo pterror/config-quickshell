@@ -10,8 +10,8 @@ import qs.widget
 import qs
 
 ShellRoot {
-	// reference `Shortcuts` so that it is loaded
-	Component.onCompleted: [Shortcuts, DueAlerts]
+	// reference these so that they are loaded
+	Component.onCompleted: [Shortcuts, DueAlerts, SessionLock]
 
 	WallpaperRandomizer { id: wallpaperRandomizer }
 	FileView {
@@ -56,7 +56,7 @@ ShellRoot {
 	Connections {
 		target: Config.services.audio
 		function onVolumeChanged() {
-			if (!volumeOsdLoader.active || !volumeOsdLoader.item) return
+			if (!volumeOsdLoader.active || !volumeOsdLoader.item || SessionLock.locked) return
 			const compositor = Config.services.compositor
 			if (compositor.focusedScreen && volumeOsdLoader.item.screen?.name !== compositor.focusedScreen.name) {
 				volumeOsdLoader.item.screen = compositor.focusedScreen

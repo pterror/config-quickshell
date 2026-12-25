@@ -16,7 +16,8 @@ Scope {
 
 	readonly property var popups: NotificationStore.popups
 	readonly property int motionDuration: Config._.reducedMotion ? 0 : Config._.style.button.animationDuration
-	readonly property bool shown: popups.length > 0
+	// Those that arrive while the session is locked are in the history afterwards.
+	readonly property bool shown: popups.length > 0 && !SessionLock.locked
 
 	Component.onCompleted: if (shown) loader.active = true
 	onShownChanged: {

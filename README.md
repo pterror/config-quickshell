@@ -41,6 +41,20 @@ bind = SUPER, comma, global, quickshell:settings:open
 
 `config.json` holds only the settings you've chosen. Edits to it apply right away, and removing a key returns that setting to its default. `config/ConfigBase.qml` lists the settings and their defaults, and `widget/settings/SettingsCatalog.qml` describes the ones in the window.
 
+### lock screen
+
+The desktop preset locks the screen itself, so don't run another screen locker next to it. It locks from the logout menu, with `loginctl lock-session`, before sleep, with `qs ipc call desktop lock`, and with the Hyprland global shortcut `quickshell:session:lock`. Only the password unlocks it, through the PAM service `login`. `loginctl unlock-session` doesn't, because any program you run could call it.
+
+`lock.input` can name a QML file to use in place of the password field, such as a game. `window/LockScreen.qml` explains what such a file needs. Typing the password and pressing Enter works whatever that file does, and Escape brings up the password field. `lock.win` decides whether winning a game unlocks or brings up the password field.
+
+`qs -p lock-preview.qml` shows the lock screen in a window without locking anything. Use it to try a game, or to check that your password is accepted before you lock for the first time.
+
+If the shell dies while the screen is locked, the compositor keeps the session locked, and the shell locks again when it starts. Quickshell restarts itself after a crash, but not if it ran for less than 10 seconds or was killed. A key that restarts it also helps if it freezes, and it is safe because the shell comes back locked, without your `lock.input` file. On Hyprland, in `hyprland.lua`:
+
+```lua
+hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd("pkill -KILL -f '^quickshell'; quickshell"), { locked = true })
+```
+
 ### network and Bluetooth
 
 Click the network icon next to the traffic counters on the Pterror bottom bar or open **Network** in window mode. The panel lists Wi-Fi adapters and access points. It can join open and personal networks and disconnect or forget saved connections. Under NetworkManager, **Profiles** shows saved Wi-Fi, Ethernet, VPN, and WireGuard connections, including profiles outside Wi-Fi range. Profiles and NetworkManager connection details use `nmcli`. Install `nm-connection-editor` for editing profiles and configuring enterprise authentication. Hidden-network and hotspot setup requires Python 3 with `dbus-python`.
