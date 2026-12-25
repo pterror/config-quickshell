@@ -6,23 +6,24 @@ import qs.io
 import qs.widget
 import qs
 
+// Previews of workspaces, which switch to them when clicked: all of them, the chosen ones, or the
+// current one.
 UI.DashboardWidget {
 	id: root
-	implicitWidth: 320
+	implicitWidth: defaults.width
 	preferredContentHeight: edgeToEdge
 		? Math.max(1, width / savedScale * workspaces[0].height / Math.max(1, workspaces[0].width))
-		: gridHeight
+		: defaults.height
 	minimumContentHeight: choosing ? workspaceEditor.implicitHeight + 2 * contentMargins
 		: Math.min(preferredContentHeight, 100)
 	customizeText: true
 	edgeToEdge: root.single && !root.choosing
 	contentMargins: edgeToEdge ? 0 : Config._.style.panel.margins
 
-	property int gridHeight: 220
-	property bool liveByDefault: Config._.liveWorkspacePreviews
-	property bool activateWindows: true
 	property bool choosing: false
-	readonly property bool workspaceLive: (settings.live ?? liveByDefault) === true
+	readonly property var defaults: Config.widgetDefaultGeometry(widgetType)
+	readonly property bool workspaceLive: (settings.live ?? Config._.liveWorkspacePreviews) === true
+	readonly property bool currentOnly: settings.currentOnly === true
 	readonly property var selected: {
 		if (Array.isArray(settings.workspaces)) return [...new Set(settings.workspaces.map(String))]
 		const legacy = String(settings.workspaces ?? "").split(",").map(value => value.trim()).filter(Boolean)
@@ -30,16 +31,18 @@ UI.DashboardWidget {
 	}
 	readonly property var availableWorkspaces: WindowIndex.recomputeWorkspaces(true)
 	readonly property var defaultWorkspaces: availableWorkspaces.filter(workspace => settings.showSpecial === true || !workspace.special)
-	readonly property var workspaces: selected === null ? defaultWorkspaces : selected.map(resolveWorkspace).filter(Boolean)
+	readonly property var workspaces: currentOnly ? [resolveWorkspace(Compositor.focusedWorkspace?.name)].filter(Boolean)
+		: selected === null ? defaultWorkspaces : selected.map(resolveWorkspace).filter(Boolean)
+	readonly property real tileSpacing: single ? 0 : Config._.style.widget.margins
 	readonly property bool single: workspaces.length === 1
-	readonly property var selectionNames: selected === null ? defaultWorkspaces.map(workspace => workspace.name)
+	readonly property var selectionNames: currentOnly ? [] : selected === null ? defaultWorkspaces.map(workspace => workspace.name)
 		: [...new Set(selected.map(key => resolveWorkspace(key)?.name ?? key))]
 	readonly property var workspaceChoices: [...new Set(availableWorkspaces.map(workspace => workspace.name).concat(selected ?? []))]
 
 	function resolveWorkspace(key) {
 		const workspace = availableWorkspaces.find(value => value.name === key)
 			?? availableWorkspaces.find(value => value.number >= 0 && String(value.number) === key)
-			?? availableWorkspaces.find(value => String(value.id) === key)
+			?? (Compositor.isHyprland ? availableWorkspaces.find(value => String(value.id) === key) : null)
 		if (workspace) return workspace
 		const id = Number(key)
 		if ((!Compositor.isHyprland && !Compositor.isI3) || !/^[1-9]\d*$/.test(key) || id > 2147483647) return null
@@ -53,21 +56,32 @@ UI.DashboardWidget {
 		}
 	}
 
-	function save(changes) {
-		Config.updateWidgetInstance(instanceId, { settings: Object.assign({}, settings, changes) })
-	}
+	function choose(names) { saveSettings({ workspaces: names, currentOnly: undefined }) }
 
 	function toggleWorkspace(name) {
 		const names = selectionNames
-		save({ workspaces: names.includes(name) ? names.filter(value => value !== name) : names.concat([name]) })
+		choose(names.includes(name) ? names.filter(value => value !== name) : names.concat([name]))
 	}
 
 	function addWorkspace(key) {
 		const workspace = resolveWorkspace(key.trim())
 		if (!workspace) return false
 		const names = selectionNames
-		if (!names.includes(workspace.name)) save({ workspaces: names.concat([workspace.name]) })
+		if (!names.includes(workspace.name)) choose(names.concat([workspace.name]))
 		return true
+	}
+
+	function revealCurrent() {
+		const tile = previews.children.find(item => item.current === true)
+		if (!tile) return
+		const flickable = scroll.contentItem
+		flickable.contentY = Math.max(tile.y + tile.height - scroll.availableHeight, Math.min(tile.y, flickable.contentY))
+	}
+
+	FontMetrics {
+		id: nameMetrics
+		font.family: Config._.font.family
+		font.pointSize: root.partSize("names", root.configuredTextSize())
 	}
 
 	onVisibleChanged: if (visible) WindowIndex.refetchClients()
@@ -88,7 +102,7 @@ UI.DashboardWidget {
 		widgetPart: "message"
 		anchors.centerIn: parent
 		visible: !root.choosing && !root.workspaces.length
-		text: root.selected === null ? qsTr("No workspaces available") : qsTr("Choose workspaces with +")
+		text: root.currentOnly || root.selected === null ? qsTr("No workspaces available") : qsTr("Choose workspaces with +")
 	}
 
 	QQC.ScrollView {
@@ -105,9 +119,22 @@ UI.DashboardWidget {
 			id: previews
 			width: scroll.availableWidth
 			height: root.single ? scroll.availableHeight : implicitHeight
-			columns: Math.max(1, Math.min(root.workspaces.length, Math.floor(width / 150)))
+			// The largest previews that all fit, or small ones that scroll.
+			columns: {
+				const count = root.workspaces.length
+				const most = Math.max(1, Math.min(count, Math.floor((width + columnSpacing) / (80 + columnSpacing))))
+				const ratio = Math.max(...root.workspaces.map(workspace => workspace.height / Math.max(1, workspace.width)))
+				for (let columns = 1; columns < most; ++columns) {
+					const tileHeight = nameMetrics.height + root.tileSpacing
+						+ ratio * (width - (columns - 1) * columnSpacing) / columns
+					const rows = Math.ceil(count / columns)
+					if (rows * tileHeight + (rows - 1) * rowSpacing <= scroll.availableHeight) return columns
+				}
+				return most
+			}
 			columnSpacing: root.single ? 0 : Config._.style.widget.margins
 			rowSpacing: columnSpacing
+			onHeightChanged: Qt.callLater(root.revealCurrent)
 
 			Repeater {
 				model: root.choosing ? [] : root.workspaces
@@ -121,7 +148,8 @@ UI.DashboardWidget {
 					Layout.fillWidth: true
 					Layout.fillHeight: root.single
 					Layout.preferredWidth: Math.max(1, (previews.width - (previews.columns - 1) * previews.columnSpacing) / previews.columns)
-					spacing: root.single ? 0 : Config._.style.widget.margins
+					spacing: root.tileSpacing
+					onCurrentChanged: if (current) Qt.callLater(root.revealCurrent)
 
 					UI.WidgetText {
 						widget: root
@@ -155,9 +183,9 @@ UI.DashboardWidget {
 							fitHeight: root.single
 							framed: !root.single
 							highlighted: tile.current
-							showLabel: false
+							showLabel: root.single
+							widget: root
 							closeOverviewOnActivate: false
-							activateWindows: root.activateWindows
 						}
 
 						HoverHandler { id: tileHover }
@@ -166,13 +194,14 @@ UI.DashboardWidget {
 							anchors.top: parent.top
 							anchors.right: parent.right
 							anchors.margins: Config._.style.widget.margins
-							visible: root.managed && !root.single && (tileHover.hovered || onlyHere.activeFocus || remove.activeFocus)
+							// They would cover a small preview.
+							visible: root.managed && !root.single && 2 * implicitWidth < parent.width && (tileHover.hovered || onlyHere.activeFocus || remove.activeFocus)
 
 							UI.PanelButton {
 								id: onlyHere
 								text: qsTr("Only this")
 								Accessible.name: qsTr("Show only workspace %1").arg(preview.workspaceName)
-								onClicked: root.save({ workspaces: [preview.workspaceName || String(preview.workspaceId)] })
+								onClicked: root.choose([preview.workspaceName || String(preview.workspaceId)])
 							}
 
 							UI.HoverIcon {
@@ -203,8 +232,15 @@ UI.DashboardWidget {
 
 			UI.PanelButton {
 				text: qsTr("All workspaces")
-				enabled: root.selected !== null
-				onClicked: root.save({ workspaces: null })
+				enabled: root.currentOnly || root.selected !== null
+				onClicked: root.choose(null)
+			}
+
+			UI.PanelButton {
+				text: qsTr("Current one")
+				Accessible.name: qsTr("Show only the current workspace")
+				enabled: !root.currentOnly
+				onClicked: root.saveSettings({ currentOnly: true })
 			}
 
 			Item { Layout.fillWidth: true }
@@ -215,7 +251,7 @@ UI.DashboardWidget {
 				checkable: false
 				checked: root.workspaceLive
 				Accessible.name: qsTr("Live workspace previews")
-				onClicked: root.save({ live: !root.workspaceLive })
+				onClicked: root.saveSettings({ live: !root.workspaceLive })
 			}
 		}
 

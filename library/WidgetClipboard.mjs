@@ -61,7 +61,7 @@ const settings = map({
 	showApplication: bool, lowercase: bool,
 	mode: oneOf("active", "query", "window"), query: text(500), windowKey: text(2000), live: bool, showTitle: bool,
 	workspaces: value => Array.isArray(value) ? list(value => text(200)(String(value)))(value) : text(500)(value),
-	showSpecial: bool,
+	showSpecial: bool, currentOnly: bool,
 	iconSize: size,
 })
 
