@@ -4,6 +4,7 @@ import qs
 
 DashboardWidget {
 	id: root
+	customizeAppearance: false
 	property alias revealOverlayOnAdd: palette.revealOverlayOnAdd
 	property alias excludedWidgetTypes: palette.excludedWidgetTypes
 	implicitWidth: 380

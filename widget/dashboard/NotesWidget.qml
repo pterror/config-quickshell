@@ -8,6 +8,7 @@ import qs
 // Sticky notes. Each note is free-form text, persisted as a list to notes.json.
 DashboardWidget {
 	id: root
+	customizeText: true
 	implicitWidth: 260
 	preferredContentHeight: 260
 
@@ -57,7 +58,7 @@ DashboardWidget {
 				text: "+ note"
 				color: addArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.fg
 				font.family: Config._.font.family
-				font.pointSize: Config._.style.widget.fontSize
+				font.pointSize: root.configuredTextSize()
 				MouseArea {
 					id: addArea
 					anchors.fill: parent
@@ -92,7 +93,7 @@ DashboardWidget {
 					anchors.margins: 4
 					text: "×"
 					color: deleteArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.fg
-					font.pointSize: Config._.style.widget.fontSize + 1
+					font.pointSize: root.configuredTextSize() + 1
 					z: 1
 
 					MouseArea {
@@ -117,9 +118,9 @@ DashboardWidget {
 						id: noteText
 						width: parent.width
 						text: card.modelData.text
-						color: Config._.style.widget.fg
+						color: root.configuredColor("textColor", Config._.style.widget.fg)
 						font.family: Config._.font.family
-						font.pointSize: Config._.style.widget.fontSize
+						font.pointSize: root.configuredTextSize()
 						wrapMode: TextEdit.Wrap
 						selectionColor: Config._.style.textSelection.bg
 						onTextChanged: {

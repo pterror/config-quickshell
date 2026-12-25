@@ -10,6 +10,7 @@ import qs
 // soonest-first; past events are visually dimmed with a one-click "done" to clear them.
 DashboardWidget {
 	id: root
+	customizeText: true
 	implicitWidth: 280
 	preferredContentHeight: 280
 
@@ -75,9 +76,9 @@ DashboardWidget {
 					id: titleInput
 					anchors.fill: parent
 					anchors.margins: Config._.style.widget.margins
-					color: Config._.style.widget.fg
+					color: root.configuredColor("textColor", Config._.style.widget.fg)
 					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize
+					font.pointSize: root.configuredTextSize()
 					selectByMouse: true
 					onTextChanged: root.newTitle = text
 					onAccepted: root.addEvent()
@@ -87,7 +88,7 @@ DashboardWidget {
 						text: "Event title…"
 						color: Config._.style.widget.outline
 						font.family: Config._.font.family
-						font.pointSize: Config._.style.widget.fontSize
+						font.pointSize: root.configuredTextSize()
 					}
 				}
 			}
@@ -104,9 +105,9 @@ DashboardWidget {
 					id: whenInput
 					anchors.fill: parent
 					anchors.margins: Config._.style.widget.margins
-					color: Config._.style.widget.fg
+					color: root.configuredColor("textColor", Config._.style.widget.fg)
 					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize
+					font.pointSize: root.configuredTextSize()
 					selectByMouse: true
 					onTextChanged: root.newWhenText = text
 					onAccepted: root.addEvent()
@@ -116,7 +117,7 @@ DashboardWidget {
 						text: "YYYY-MM-DD HH:MM"
 						color: Config._.style.widget.outline
 						font.family: Config._.font.family
-						font.pointSize: Config._.style.widget.fontSize - 2
+						font.pointSize: root.configuredTextSize() - 2
 					}
 				}
 			}
@@ -125,7 +126,7 @@ DashboardWidget {
 				text: "+"
 				color: addArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.fg
 				font.family: Config._.font.family
-				font.pointSize: Config._.style.widget.fontSize + 6
+				font.pointSize: root.configuredTextSize() + 6
 				MouseArea {
 					id: addArea
 					anchors.fill: parent
@@ -150,7 +151,7 @@ DashboardWidget {
 				property bool isPast: modelData.when < Number(Time.time)
 
 				width: ListView.view.width
-				height: 36
+				height: Math.max(36, eventDetails.implicitHeight + 12)
 				radius: Config._.style.widget.radius
 				color: Config._.style.widget.bg
 				opacity: isPast ? 0.5 : 1
@@ -161,15 +162,16 @@ DashboardWidget {
 					spacing: 6
 
 					ColumnLayout {
+						id: eventDetails
 						Layout.fillWidth: true
 						spacing: 0
 
 						Text {
 							Layout.fillWidth: true
 							text: eventRow.modelData.title
-							color: Config._.style.widget.fg
+							color: root.configuredColor("textColor", Config._.style.widget.fg)
 							font.family: Config._.font.family
-							font.pointSize: Config._.style.widget.fontSize
+							font.pointSize: root.configuredTextSize()
 							elide: Text.ElideRight
 						}
 						Text {
@@ -177,14 +179,14 @@ DashboardWidget {
 							text: Config.formatDateTime(new Date(eventRow.modelData.when), Locale.ShortFormat)
 							color: Config._.style.widget.outline
 							font.family: Config._.font.family
-							font.pointSize: Config._.style.widget.fontSize - 2
+							font.pointSize: root.configuredTextSize() - 2
 						}
 					}
 
 					Text {
 						text: "×"
 						color: deleteArea.containsMouse ? Config._.style.panel.accent : Config._.style.widget.fg
-						font.pointSize: Config._.style.widget.fontSize + 1
+						font.pointSize: root.configuredTextSize() + 1
 						MouseArea {
 							id: deleteArea
 							anchors.fill: parent

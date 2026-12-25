@@ -6,9 +6,10 @@ import qs
 // Stopwatch with millisecond display and lap times.
 DashboardWidget {
 	id: root
+	customizeText: true
 	contentMargins: 4
 	implicitWidth: 240
-	readonly property int lapRowHeight: 20
+	readonly property int lapRowHeight: Math.max(20, Math.ceil(lapMetrics.height))
 	readonly property real controlsHeight: elapsedLabel.implicitHeight + buttons.implicitHeight + content.spacing
 	readonly property int visibleLapRows: Math.min(laps.length, 4)
 	property int lapRowsAtResize: 0
@@ -62,6 +63,12 @@ DashboardWidget {
 		return pad(m) + ":" + pad(s) + "." + pad(cs)
 	}
 
+	FontMetrics {
+		id: lapMetrics
+		font.family: Config._.font.family
+		font.pointSize: root.configuredTextSize() - 1
+	}
+
 	Timer {
 		interval: 31 // ~30fps is plenty for a centisecond display
 		running: root.running
@@ -78,9 +85,9 @@ DashboardWidget {
 			id: elapsedLabel
 			Layout.alignment: Qt.AlignHCenter
 			text: root.formatMs(root.elapsedMs)
-			color: Config._.style.panel.fg
+			color: root.configuredColor("textColor", Config._.style.panel.fg)
 			font.family: Config._.font.family
-			font.pointSize: 21
+			font.pointSize: root.configuredTextSize(21)
 			font.bold: true
 		}
 
@@ -129,15 +136,13 @@ DashboardWidget {
 				Text {
 					text: "#" + (lapRow.ListView.view.count - lapRow.index)
 					color: Config._.style.panel.accent
-					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize - 1
+					font: lapMetrics.font
 				}
 				Item { Layout.fillWidth: true }
 				Text {
 					text: root.formatMs(lapRow.modelData)
-					color: Config._.style.panel.fg
-					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize - 1
+					color: root.configuredColor("textColor", Config._.style.panel.fg)
+					font: lapMetrics.font
 				}
 			}
 		}

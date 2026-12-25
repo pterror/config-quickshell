@@ -13,13 +13,18 @@ Item {
 	property real preferredContentHeight: 180
 	property real minimumContentWidth: Math.min(implicitWidth, 160)
 	property real minimumContentHeight: Math.min(preferredContentHeight, 100)
-	property Component settingsComponent
+	property bool customizeText: false
+	property bool customizeAppearance: true
+	property list<var> settingsFields: []
+	property Component settingsComponent: customizeAppearance || settingsFields.length ? standardSettings : null
 	property Component headerAction
 	signal settingsButtonClicked()
 	signal settingsRequested(Item anchorItem)
 	signal resizeCommitted()
 	property real extraHeightAfterResize: 0
-	readonly property var settings: _instance?.settings ?? ({})
+	property var settingsPreview: ({})
+	readonly property var settings: Object.assign({}, _instance?.settings, settingsPreview)
+	property bool edgeToEdge: false
 	property int contentMargins: Config._.style.panel.margins
 	// fallback grid slot used only until the widget has a persisted/dragged position
 	property int index: 0
@@ -35,6 +40,30 @@ Item {
 	readonly property real cardChromeHeight: managed
 		? Config.widgetHeaderHeight + Math.max(0, resizeHandle.height - contentMargins) : 0
 	z: manipulating ? 3 : 0
+
+	function configuredTextSize(fallback = Config._.style.widget.fontSize) {
+		const size = Number(settings.textSize)
+		return customizeText && size >= 6 && size <= 50 ? size : fallback
+	}
+
+	function configuredColor(key, fallback) {
+		const value = settings[key]
+		return typeof value === "string" && /^#(?:[\da-f]{6}|[\da-f]{8})$/i.test(value) ? value : fallback
+	}
+
+	Component {
+		id: standardSettings
+		WidgetSettings {
+			fields: root.settingsFields.concat(
+				root.customizeText ? [
+					{ key: "textSize", label: qsTr("Text size (pt)"), type: "size", placeholder: qsTr("Theme default") },
+					{ key: "textColor", label: qsTr("Text color"), type: "color", placeholder: qsTr("#RRGGBB or #AARRGGBB") },
+				] : [],
+				root.customizeAppearance ? [
+					{ key: "panelColor", label: qsTr("Background color"), type: "color", placeholder: qsTr("#RRGGBB or #AARRGGBB") },
+				] : [])
+		}
+	}
 
 	Behavior on controlsOpacity {
 		enabled: !Config._.reducedMotion
@@ -67,9 +96,9 @@ Item {
 	Rectangle {
 		id: cardSurface
 		anchors.fill: parent
-		anchors.topMargin: root.managed ? Config.widgetHeaderHeight : 0
+		anchors.topMargin: root.managed && !root.edgeToEdge ? Config.widgetHeaderHeight : 0
 		radius: Config._.style.panel.radius
-		color: Config._.style.panel.bg
+		color: root.customizeAppearance ? root.configuredColor("panelColor", Config._.style.panel.bg) : Config._.style.panel.bg
 		border.width: Config._.style.widget.border
 		border.color: root.manipulating ? Config._.style.glass.borderHover : Config._.style.panel.outline
 
@@ -101,7 +130,7 @@ Item {
 		id: contentArea
 		anchors.fill: cardSurface
 		anchors.margins: root.contentMargins
-		anchors.bottomMargin: root.managed ? Math.max(root.contentMargins, resizeHandle.height) : root.contentMargins
+		anchors.bottomMargin: root.managed && !root.edgeToEdge ? Math.max(root.contentMargins, resizeHandle.height) : root.contentMargins
 		clip: true
 	}
 

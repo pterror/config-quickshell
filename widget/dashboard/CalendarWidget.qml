@@ -8,6 +8,7 @@ import qs
 // viewed month) is highlighted whenever it falls within the visible grid.
 DashboardWidget {
 	id: root
+	customizeText: true
 	implicitWidth: 260
 	preferredContentHeight: 260
 
@@ -37,7 +38,7 @@ DashboardWidget {
 				text: "‹"
 				color: prevArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.fg
 				font.family: Config._.font.family
-				font.pointSize: Config._.style.widget.fontSize + 4
+				font.pointSize: root.configuredTextSize() + 4
 				MouseArea {
 					id: prevArea
 					anchors.fill: parent
@@ -52,9 +53,9 @@ DashboardWidget {
 				Layout.fillWidth: true
 				horizontalAlignment: Text.AlignHCenter
 				text: Time.months[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
-				color: Config._.style.panel.fg
+				color: root.configuredColor("textColor", Config._.style.panel.fg)
 				font.family: Config._.font.family
-				font.pointSize: Config._.style.widget.fontSize
+				font.pointSize: root.configuredTextSize()
 				font.bold: true
 			}
 
@@ -62,7 +63,7 @@ DashboardWidget {
 				text: "›"
 				color: nextArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.fg
 				font.family: Config._.font.family
-				font.pointSize: Config._.style.widget.fontSize + 4
+				font.pointSize: root.configuredTextSize() + 4
 				MouseArea {
 					id: nextArea
 					anchors.fill: parent
@@ -88,7 +89,7 @@ DashboardWidget {
 					text: modelData
 					color: Config._.style.panel.accent
 					font.family: Config._.font.family
-					font.pointSize: Config._.style.widget.fontSize - 1
+					font.pointSize: root.configuredTextSize() - 1
 					font.bold: true
 				}
 			}
@@ -123,9 +124,9 @@ DashboardWidget {
 					Text {
 						anchors.centerIn: parent
 						text: cell.dayNumber
-						color: cell.isToday ? Config._.style.panel.bg : Config._.style.panel.fg
+						color: cell.isToday ? Config._.style.panel.bg : root.configuredColor("textColor", Config._.style.panel.fg)
 						font.family: Config._.font.family
-						font.pointSize: Config._.style.widget.fontSize - 1
+						font.pointSize: root.configuredTextSize() - 1
 					}
 				}
 			}

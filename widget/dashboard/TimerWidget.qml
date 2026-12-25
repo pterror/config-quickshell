@@ -7,6 +7,7 @@ import qs
 // reaches zero.
 DashboardWidget {
 	id: root
+	customizeText: true
 	contentMargins: 4
 	implicitWidth: 192
 	minimumContentWidth: implicitWidth
@@ -90,9 +91,9 @@ DashboardWidget {
 			id: display
 			Layout.alignment: Qt.AlignHCenter
 			text: root.formatMs(root.remainingMs)
-			color: Config._.style.panel.fg
+			color: root.configuredColor("textColor", Config._.style.panel.fg)
 			font.family: Config._.font.family
-			font.pointSize: 19
+			font.pointSize: root.configuredTextSize(19)
 			font.bold: true
 		}
 
@@ -108,7 +109,7 @@ DashboardWidget {
 				implicitHeight: 20
 				onValueEdited: v => root.inputHours = v
 			}
-			Text { text: ":"; color: Config._.style.panel.fg; font.pointSize: Config._.style.widget.fontSize + 2 }
+			Text { text: ":"; color: root.configuredColor("textColor", Config._.style.panel.fg); font.pointSize: root.configuredTextSize() + 2 }
 			TimerNumberField {
 				value: root.inputMinutes
 				max: 59
@@ -116,7 +117,7 @@ DashboardWidget {
 				implicitHeight: 20
 				onValueEdited: v => root.inputMinutes = v
 			}
-			Text { text: ":"; color: Config._.style.panel.fg; font.pointSize: Config._.style.widget.fontSize + 2 }
+			Text { text: ":"; color: root.configuredColor("textColor", Config._.style.panel.fg); font.pointSize: root.configuredTextSize() + 2 }
 			TimerNumberField {
 				value: root.inputSeconds
 				max: 59

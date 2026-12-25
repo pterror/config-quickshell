@@ -1,42 +1,61 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import qs.component
 import qs.io
 import qs
 
 DashboardWidget {
+	id: root
+	customizeText: true
 	implicitWidth: 224
-	preferredContentHeight: 138
+	minimumContentHeight: content.implicitHeight + 2 * contentMargins
+	preferredContentHeight: Math.max(138, minimumContentHeight)
+	settingsFields: [
+		{ key: "showCpu", label: qsTr("CPU usage"), type: "toggle", defaultValue: true },
+		{ key: "showIo", label: qsTr("I/O wait"), type: "toggle" },
+		{ key: "showMemory", label: qsTr("Memory usage"), type: "toggle", defaultValue: true },
+	]
 
 	ColumnLayout {
+		id: content
 		anchors.fill: parent
-		spacing: 4
 
-		Repeater {
-			model: [qsTr("CPU"), qsTr("Memory")]
+		BarMeter {
+			Layout.fillWidth: true
+			visible: root.settings.showCpu ?? true
+			source: Config.iconUrl("flat/cpu.svg")
+			fraction: CPUInfo.activeSec / (CPUInfo.totalSec || 1)
+			text: qsTr("CPU · %1%").arg(Math.floor(fillFraction * 100))
+			color: root.configuredColor("textColor", Config._.style.widget.fg)
+			font.pointSize: root.configuredTextSize()
+		}
 
-			ColumnLayout {
-				required property string modelData
-				required property int index
-				readonly property real usage: index === 0
-					? CPUInfo.activeSec / (CPUInfo.totalSec || 1)
-					: MemoryInfo.used / (MemoryInfo.total || 1)
-				readonly property real fraction: Math.max(0, Math.min(1, usage))
-				Layout.fillWidth: true
-				spacing: 2
+		BarMeter {
+			Layout.fillWidth: true
+			visible: root.settings.showIo === true
+			source: Config.iconUrl("flat/disk_io.svg")
+			fraction: CPUInfo.iowaitFraction
+			text: qsTr("I/O wait · %1%").arg(Math.floor(fillFraction * 100))
+			color: root.configuredColor("textColor", Config._.style.widget.fg)
+			font.pointSize: root.configuredTextSize()
+		}
 
-				Text {
-					text: qsTr("%1 · %2%").arg(parent.modelData).arg(Math.round(parent.fraction * 100))
-					color: Config._.style.panel.fg
-				}
+		BarMeter {
+			Layout.fillWidth: true
+			visible: root.settings.showMemory ?? true
+			source: Config.iconUrl("flat/memory.svg")
+			fraction: MemoryInfo.used / (MemoryInfo.total || 1)
+			text: qsTr("Memory · %1%").arg(Math.floor(fillFraction * 100))
+			color: root.configuredColor("textColor", Config._.style.widget.fg)
+			font.pointSize: root.configuredTextSize()
+		}
 
-				QQC.ProgressBar {
-					Layout.fillWidth: true
-					value: parent.fraction
-					Accessible.name: parent.modelData
-				}
-			}
+		Text {
+			Layout.fillWidth: true
+			visible: root.settings.showCpu === false && root.settings.showMemory === false && root.settings.showIo !== true
+			text: qsTr("Enable a reading in settings")
+			font.pointSize: root.configuredTextSize()
+			color: root.configuredColor("textColor", Config._.style.widget.fg)
 		}
 	}
 }

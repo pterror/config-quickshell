@@ -1,12 +1,12 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import QtQuick.Layouts
-import Quickshell.Services.Mpris
 import qs.component
+import qs.widget
 import qs
 
 DashboardWidget {
 	id: root
+	customizeText: true
 	implicitWidth: 256
 	minimumContentWidth: implicitWidth
 	minimumContentHeight: preferredContentHeight
@@ -20,7 +20,8 @@ DashboardWidget {
 		Text {
 			Layout.fillWidth: true
 			text: root.player?.trackTitle || qsTr("No media playing")
-			color: Config._.style.panel.fg
+			color: root.configuredColor("textColor", Config._.style.panel.fg)
+			font.pointSize: root.configuredTextSize()
 			font.bold: true
 			elide: Text.ElideRight
 		}
@@ -29,34 +30,14 @@ DashboardWidget {
 			Layout.fillWidth: true
 			visible: !!text
 			text: root.player?.trackArtist ?? ""
-			color: Config._.style.panel.fg
+			color: root.configuredColor("textColor", Config._.style.panel.fg)
+			font.pointSize: root.configuredTextSize()
 			elide: Text.ElideRight
 		}
 
-		RowLayout {
+		MediaTransport {
 			Layout.alignment: Qt.AlignHCenter
-
-			QQC.Button {
-				text: qsTr("Previous")
-				enabled: root.player?.canGoPrevious ?? false
-				onClicked: root.player?.previous()
-			}
-
-			QQC.Button {
-				readonly property bool playing: root.player?.playbackState === MprisPlaybackState.Playing
-				text: playing ? qsTr("Pause") : qsTr("Play")
-				enabled: (playing ? root.player?.canPause : root.player?.canPlay) ?? false
-				onClicked: {
-					if (playing) root.player?.pause()
-					else root.player?.play()
-				}
-			}
-
-			QQC.Button {
-				text: qsTr("Next")
-				enabled: root.player?.canGoNext ?? false
-				onClicked: root.player?.next()
-			}
+			player: root.player
 		}
 	}
 }

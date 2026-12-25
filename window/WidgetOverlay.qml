@@ -6,6 +6,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import qs.io
 import qs.component
+import qs.component as UI
 import qs
 
 // Hosts desktop-gadget-style widget instances from `Config._.widgets.instances`.
@@ -76,6 +77,7 @@ Item {
 					settingsPopup.anchor = anchorItem
 					settingsPopup.parent = widget
 					settingsPopup.parentOrigin = widget.mapToItem(canvas, 0, 0)
+					settingsPopup.savePreview()
 					settingsPopup.widget = widget
 					// Resolve the loaded form size before positioning the popup at a screen edge.
 					settingsLoader.item?.prepare?.()
@@ -254,6 +256,15 @@ Item {
 
 				PanelPopup {
 					id: settingsPopup
+					function savePreview(changes = {}) {
+						if (!widget) return
+						if (!Object.keys(widget.settingsPreview).length
+							&& Object.keys(changes).every(key => widget.settings[key] === changes[key])) return
+						Config.updateWidgetInstance(widget.instanceId, { settings: Object.assign({}, widget.settings, changes) })
+						widget.settingsPreview = ({})
+					}
+
+
 					property bool showing: false
 					property var widget: null
 					property rect anchorRect
@@ -288,8 +299,9 @@ Item {
 							Layout.fillWidth: true
 							spacing: window.style.widget.margins
 
-							Text {
+							UI.Text {
 								Layout.fillWidth: true
+								Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
 								text: settingsLoader.item?.title
 									?? qsTr("%1 settings").arg(Config.widgetDefinition(settingsPopup.widget?.widgetType ?? "")?.label ?? "")
 								font.bold: true
@@ -333,23 +345,28 @@ Item {
 									target: settingsLoader.item
 									ignoreUnknownSignals: true
 									function onCloseRequested() { settingsPopup.close() }
+
+									function onSettingPreviewed(key, value) {
+										const widget = settingsPopup.widget
+										if (!widget || widget.settings[key] === value) return
+										widget.settingsPreview = Object.assign({}, widget.settingsPreview, { [key]: value })
+									}
 								}
 
 								Connections {
 									target: settingsLoader.item
 									function onSettingChanged(key, value) {
-										const widget = settingsPopup.widget
-										if (!widget || widget.settings[key] === value) return
-										Config.updateWidgetInstance(widget.instanceId, {
-											settings: Object.assign({}, widget.settings, { [key]: value }),
-										})
+										settingsPopup.savePreview({ [key]: value })
 									}
 								}
 							}
 						}
 					}
 					onAboutToShow: showing = true
-					onAboutToHide: showing = false
+					onAboutToHide: {
+						savePreview()
+						showing = false
+					}
 					onClosed: {
 						settingsLoader.item?.dismissed?.()
 						widget = null
