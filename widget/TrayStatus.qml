@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
@@ -9,7 +10,10 @@ RowLayout {
 	id: root
 	Layout.fillHeight: true
 	property int iconSize: Config._.style.trayStatus.iconSize
-	property bool fitMenuInWindow: false
+	// The item to keep menus inside of, in its own window. Without one, they are windows at anchorItem.
+	property Item menuArea: null
+	// What an open menu covers, if it is in menuArea.
+	property Item menuSurface: null
 	property QsWindow anchorWindow: null
 	property Item anchorItem: null
 	property list<var> extraGrabWindows: []
@@ -22,6 +26,9 @@ RowLayout {
 			required property var modelData
 			source: modelData.icon
 			size: root.iconSize
+			toolTip: menuLoader.active ? undefined : modelData.tooltipTitle || modelData.title || modelData.id
+			toolTipPopupType: root.menuArea ? Popup.Item : Popup.Window
+			Accessible.name: toolTip ?? ""
 			mouseArea.acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
 			function toggleMenu() {
@@ -44,20 +51,50 @@ RowLayout {
 
 			LazyLoader {
 				id: menuLoader
+				component: root.menuArea ? innerMenu : windowMenu
+			}
+
+			Component {
+				id: windowMenu
 				PopupWindow {
-					id: menuPopup
 					anchor.window: root.anchorWindow
 					readonly property point origin: icon.mapToItem(root.anchorItem, 0, 0)
 					anchor.rect.x: Math.max(0, Math.min((root.anchorWindow?.width ?? 0) - implicitWidth,
 						origin.x + (icon.width - implicitWidth) / 2))
-					anchor.rect.y: !root.fitMenuInWindow || origin.y + icon.height + Config._.style.popup.gap + implicitHeight <= (root.anchorWindow?.height ?? 0)
-						? origin.y + icon.height + Config._.style.popup.gap : origin.y - implicitHeight - Config._.style.popup.gap
+					anchor.rect.y: origin.y + icon.height + Config._.style.popup.gap
 					extraGrabWindows: root.extraGrabWindows
 					visible: true
 					onDismissed: Qt.callLater(() => menuLoader.active = false)
 					TrayMenu {
 						menu: icon.modelData.menu
 						onTriggered: menuLoader.active = false
+					}
+				}
+			}
+
+			Component {
+				id: innerMenu
+				PanelPopup {
+					id: panel
+					readonly property int gap: Config._.style.popup.gap
+					readonly property point origin: icon.mapToItem(root.menuArea, 0, 0)
+					readonly property real below: origin.y + icon.height + gap
+					// On the icon, whose own press closes the menu again.
+					parent: icon
+					x: Math.max(gap, Math.min(root.menuArea.width - width - gap, origin.x + (icon.width - width) / 2)) - origin.x
+					y: (below + height + gap <= root.menuArea.height ? below : Math.max(gap, origin.y - height - gap)) - origin.y
+					padding: 0
+					focus: true
+					closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+					Component.onCompleted: {
+						open()
+						root.menuSurface = background
+					}
+					Component.onDestruction: if (root?.menuSurface === background) root.menuSurface = null
+					onClosed: Qt.callLater(() => menuLoader.active = false)
+					contentItem: TrayMenu {
+						menu: icon.modelData.menu
+						onTriggered: panel.close()
 					}
 				}
 			}

@@ -140,6 +140,7 @@ Item {
 					Region { item: widgetPicker.enabled ? widgetPicker : null }
 					Region { item: widgetEditor.regions[0] }
 					Region { item: widgetEditor.regions[1] }
+					Region { item: widgetEditor.regions[2] }
 					Region { item: settingsPopup.visible ? settingsPopup.background : null }
 					Region { item: settingsPopup.visible ? settingsLoader.item?.dropdownSurface ?? null : null }
 				}
