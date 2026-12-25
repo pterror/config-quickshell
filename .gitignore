@@ -2,6 +2,7 @@
 /shell.qml
 /timezonesToDisplay*.json
 /config.json
+/config.json.bak
 /models3d/
 .direnv
 /result

@@ -23,6 +23,10 @@ bindsym $mod+Tab exec qs ipc call desktop toggleWorkspaces
 
 For a checkout outside Quickshell's default config directory, include `--path /path/to/checkout/shell.qml` after `qs ipc`.
 
+### settings
+
+`config.json` holds only the settings you've chosen. Edits to it apply right away, and removing a key returns that setting to its default. `config/ConfigBase.qml` lists the settings and their defaults.
+
 ### network and Bluetooth
 
 Click the network icon next to the traffic counters on the Pterror bottom bar or open **Network** in window mode. The panel lists Wi-Fi adapters and access points. It can join open and personal networks and disconnect or forget saved connections. Under NetworkManager, **Profiles** shows saved Wi-Fi, Ethernet, VPN, and WireGuard connections, including profiles outside Wi-Fi range. Profiles and NetworkManager connection details use `nmcli`. Install `nm-connection-editor` for editing profiles and configuring enterprise authentication. Hidden-network and hotspot setup requires Python 3 with `dbus-python`.

@@ -62,5 +62,4 @@ export function openWidget(config, widgetType, options = {}) {
 export function toggleOverlay(config) {
 	const nextVisible = !config._.widgets.visible
 	config._.widgets.visible = nextVisible
-	config.writeConfig()
 }

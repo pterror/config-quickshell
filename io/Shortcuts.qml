@@ -56,7 +56,7 @@ Singleton {
 			GlobalShortcut {
 				name: "motion:toggle_reduced_motion"
 				description: "toggle reduced motion (disables decorative animations like the CPU visualizer spin)"
-				onPressed: Config._.reducedMotion = !Config._.reducedMotion
+				onPressed: Config.set("reducedMotion", !Config._.reducedMotion)
 			}
 
 			GlobalShortcut {
