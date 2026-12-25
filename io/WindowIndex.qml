@@ -85,7 +85,14 @@ Singleton {
 		target: ToplevelManager
 		function onActiveToplevelChanged() {
 			if (ToplevelManager.activeToplevel) root._lastActive = ToplevelManager.activeToplevel
+			if (Compositor.isI3) clientRefresh.restart()
 		}
+	}
+
+	// Quickshell passes on no window events from Sway and i3.
+	Connections {
+		target: Compositor.isI3 ? ToplevelManager.toplevels : null
+		function onValuesChanged() { clientRefresh.restart() }
 	}
 
 	function parseHyprClients(text) {
