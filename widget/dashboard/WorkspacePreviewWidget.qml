@@ -10,18 +10,18 @@ UI.DashboardWidget {
 	id: root
 	implicitWidth: 320
 	preferredContentHeight: edgeToEdge
-		? Math.max(1, width * workspaces[0].height / Math.max(1, workspaces[0].width) - cardChromeHeight)
+		? Math.max(1, width / savedScale * workspaces[0].height / Math.max(1, workspaces[0].width))
 		: gridHeight
-	minimumContentHeight: editing ? workspaceEditor.implicitHeight + 2 * contentMargins
+	minimumContentHeight: choosing ? workspaceEditor.implicitHeight + 2 * contentMargins
 		: Math.min(preferredContentHeight, 100)
 	customizeText: true
-	edgeToEdge: root.single && !root.editing
+	edgeToEdge: root.single && !root.choosing
 	contentMargins: edgeToEdge ? 0 : Config._.style.panel.margins
 
 	property int gridHeight: 220
 	property bool liveByDefault: Config._.liveWorkspacePreviews
 	property bool activateWindows: true
-	property bool editing: false
+	property bool choosing: false
 	readonly property bool workspaceLive: (settings.live ?? liveByDefault) === true
 	readonly property var selected: {
 		if (Array.isArray(settings.workspaces)) return [...new Set(settings.workspaces.map(String))]
@@ -75,26 +75,26 @@ UI.DashboardWidget {
 
 	headerAction: Component {
 		UI.HoverIcon {
-			source: Config.iconUrl(root.editing ? "flat/close.svg" : "flat/add.svg")
+			source: Config.iconUrl(root.choosing ? "flat/close.svg" : "flat/add.svg")
 			maxSize: 14
-			toolTip: root.editing ? qsTr("Done choosing workspaces") : qsTr("Choose workspaces")
+			toolTip: root.choosing ? qsTr("Done choosing workspaces") : qsTr("Choose workspaces")
 			Accessible.name: toolTip
-			onClicked: root.editing = !root.editing
+			onClicked: root.choosing = !root.choosing
 		}
 	}
 
-	UI.Text {
+	UI.WidgetText {
+		widget: root
+		widgetPart: "message"
 		anchors.centerIn: parent
-		visible: !root.editing && !root.workspaces.length
+		visible: !root.choosing && !root.workspaces.length
 		text: root.selected === null ? qsTr("No workspaces available") : qsTr("Choose workspaces with +")
-		font.pointSize: root.configuredTextSize()
-		color: root.configuredColor("textColor", Config._.style.widget.fg)
 	}
 
 	QQC.ScrollView {
 		id: scroll
 		anchors.fill: parent
-		visible: !root.editing && root.workspaces.length > 0
+		visible: !root.choosing && root.workspaces.length > 0
 		contentWidth: availableWidth
 		contentHeight: root.single ? availableHeight : previews.implicitHeight
 		QQC.ScrollBar.horizontal.policy: QQC.ScrollBar.AlwaysOff
@@ -110,7 +110,7 @@ UI.DashboardWidget {
 			rowSpacing: columnSpacing
 
 			Repeater {
-				model: root.editing ? [] : root.workspaces
+				model: root.choosing ? [] : root.workspaces
 
 				ColumnLayout {
 					id: tile
@@ -123,15 +123,16 @@ UI.DashboardWidget {
 					Layout.preferredWidth: Math.max(1, (previews.width - (previews.columns - 1) * previews.columnSpacing) / previews.columns)
 					spacing: root.single ? 0 : Config._.style.widget.margins
 
-					UI.Text {
+					UI.WidgetText {
+						widget: root
+						widgetPart: "names"
+						defaultColor: tile.current ? Config._.style.accentFg : Config._.style.widget.fg
 						visible: !root.single
 						Layout.fillWidth: true
 						text: tile.modelData.name ?? String(tile.modelData.id)
 						textFormat: Text.PlainText
 						elide: Text.ElideRight
-						font.pointSize: root.configuredTextSize()
 						font.bold: tile.current
-						color: root.configuredColor("textColor", tile.current ? Config._.style.accentFg : Config._.style.widget.fg)
 					}
 
 					Item {
@@ -194,8 +195,8 @@ UI.DashboardWidget {
 	ColumnLayout {
 		id: workspaceEditor
 		anchors.fill: parent
-		Keys.onEscapePressed: root.editing = false
-		visible: root.editing
+		Keys.onEscapePressed: root.choosing = false
+		visible: root.choosing
 
 		RowLayout {
 			Layout.fillWidth: true
@@ -257,7 +258,7 @@ UI.DashboardWidget {
 				spacing: Config._.style.widget.margins
 
 				Repeater {
-					model: root.editing ? root.workspaceChoices : []
+					model: root.choosing ? root.workspaceChoices : []
 
 					UI.PanelButton {
 						required property string modelData

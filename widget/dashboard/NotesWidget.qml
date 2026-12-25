@@ -1,14 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import qs.component
+import qs.io
 import qs
 
-// Sticky notes. Each note is free-form text, persisted as a list to notes.json.
-// Every instance reads and writes the file itself, so the file is how instances on other
-// screens see an edit. Each write starts from the file's current content and changes only
-// what was edited here.
+// Sticky notes. Each note is free-form text, persisted as a list by NotesFile. A write changes
+// only what was edited here.
 DashboardWidget {
 	id: root
 	customizeText: true
@@ -17,14 +14,22 @@ DashboardWidget {
 
 	// Text typed here that isn't in the file yet, by note ID.
 	property var unsavedText: ({})
-	property bool fileMissing: false
+	// The note to put the cursor in once it is shown.
+	property string newNoteId: ""
 
 	function addNote() {
-		updateFile(notes => notes.concat([{ id: Date.now(), text: "" }]))
+		const id = Date.now()
+		newNoteId = String(id)
+		updateFile(notes => notes.concat([{ id, text: "" }]))
 	}
 
 	function deleteNote(noteId: string) {
-		updateFile(notes => notes.filter(note => String(note.id) !== noteId))
+		// So that undoing it brings back everything typed.
+		saveEdits()
+		// The note may have the keyboard, which would be lost with it, and so Ctrl+Z.
+		forceActiveFocus()
+		Config.widgetHistory.deleteNote(noteId)
+		refresh()
 	}
 
 	function editNote(index: int, noteId: string, text: string) {
@@ -40,24 +45,8 @@ DashboardWidget {
 
 	// The file's content with the unsaved text applied, or null if it can't be read.
 	function readFile(): var {
-		fileMissing = false
-		file.reload()
-		const content = file.text()
-		if (!file.loaded && !fileMissing) return null
-
-		let data = { notes: [] }
-		if (file.loaded && content.trim()) {
-			try {
-				data = JSON.parse(content)
-			} catch (error) {
-				console.warn(`Couldn't parse ${file.path}: ${error}`)
-				return null
-			}
-			if (!Array.isArray(data?.notes)) {
-				console.warn(`No list of notes in ${file.path}`)
-				return null
-			}
-		}
+		const data = file.read()
+		if (!data) return null
 		data.notes = data.notes.map(note => String(note.id) in unsavedText
 			? Object.assign({}, note, { text: unsavedText[String(note.id)] }) : note)
 		return data
@@ -69,9 +58,7 @@ DashboardWidget {
 		// Unsaved text is kept, for the next edit or the next change to the file to save.
 		if (!data) return
 		data.notes = change(data.notes)
-		file.saveFailed = false
-		file.setText(JSON.stringify(data, null, 4) + "\n")
-		if (file.saveFailed) return
+		if (!file.write(data)) return
 		unsavedText = ({})
 		showNotes(data.notes)
 	}
@@ -113,26 +100,9 @@ DashboardWidget {
 		onTriggered: root.saveEdits()
 	}
 
-	FileView {
+	NotesFile {
 		id: file
-		property bool saveFailed: false
-		path: Quickshell.env("HOME") + "/.config/quickshell/data/notes.json"
-		watchChanges: true
-		// Blocking, so no other instance can write between this one's read and write,
-		// and the last write finishes before the widget is destroyed.
-		blockAllReads: true
-		blockWrites: true
-		// A missing file is normal until the first note.
-		printErrors: false
-		onFileChanged: root.refresh()
-		onLoadFailed: error => {
-			if (error === FileViewError.FileNotFound) root.fileMissing = true
-			else console.warn(`Couldn't read ${path}: ${FileViewError.toString(error)}`)
-		}
-		onSaveFailed: error => {
-			saveFailed = true
-			console.warn(`Couldn't save ${path}: ${FileViewError.toString(error)}`)
-		}
+		onChanged: root.refresh()
 	}
 
 	ColumnLayout {
@@ -161,11 +131,20 @@ DashboardWidget {
 		}
 
 		Flickable {
+			id: scroll
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 			clip: true
 			contentWidth: width
 			contentHeight: noteColumn.height
+			interactive: contentHeight > height
+
+			function showCursor(editor: Item) {
+				const top = editor.mapToItem(noteColumn, 0, editor.cursorRectangle.y).y
+				const bottom = top + editor.cursorRectangle.height
+				if (top < contentY) contentY = Math.max(0, top - 6)
+				else if (bottom > contentY + height) contentY = bottom + 6 - height
+			}
 
 			Column {
 				id: noteColumn
@@ -181,9 +160,15 @@ DashboardWidget {
 						required property string noteId
 						required property string noteText
 						width: noteColumn.width
-						height: Math.max(64, editor.contentHeight + 28)
+						height: Math.max(64, editor.contentHeight + 12)
 						radius: Config._.style.widget.radius
 						color: Config._.style.widget.bg
+
+						PartOutline {
+							widget: root
+							part: editor.widgetPart
+						}
+
 						border.color: Config._.style.widget.outline
 						border.width: Config._.style.widget.border
 
@@ -207,40 +192,50 @@ DashboardWidget {
 							}
 						}
 
-						Flickable {
+						// Fills the card, so that a click anywhere on it places the cursor.
+						TextEdit {
+							id: editor
 							anchors.fill: parent
 							anchors.margins: 6
 							anchors.rightMargin: 20
-							contentWidth: width
-							contentHeight: editor.contentHeight
-							clip: true
-
-							TextEdit {
-								id: editor
-								width: parent.width
-								color: root.configuredColor("textColor", Config._.style.widget.fg)
-								font.family: Config._.font.family
-								font.pointSize: root.configuredTextSize()
-								wrapMode: TextEdit.Wrap
-								selectionColor: Config._.style.textSelection.bg
-								// Setting the text resets the cursor, selection and undo history.
-								function showSavedText() {
-									if (text === card.noteText) return
-									showingSavedText = true
-									text = card.noteText
-									showingSavedText = false
-								}
-								property bool showingSavedText: false
-								Component.onCompleted: showSavedText()
-								onTextChanged: {
-									if (!showingSavedText && text !== card.noteText)
-										root.editNote(card.index, card.noteId, text)
-								}
-								onActiveFocusChanged: if (!activeFocus) root.saveEdits()
-								Connections {
-									target: card
-									function onNoteTextChanged() { editor.showSavedText() }
-								}
+							readonly property string widgetPart: "text"
+							readonly property real defaultSize: root.configuredTextSize()
+							readonly property color defaultColor: Config._.style.widget.fg
+							color: root.partColor(widgetPart, defaultColor)
+							font.family: Config._.font.family
+							font.pointSize: root.partSize(widgetPart, defaultSize)
+							wrapMode: TextEdit.Wrap
+							textFormat: TextEdit.PlainText
+							selectByMouse: true
+							selectionColor: Config._.style.textSelection.bg
+							// Setting the text resets the cursor, selection and undo history.
+							function showSavedText() {
+								if (text === card.noteText) return
+								showingSavedText = true
+								text = card.noteText
+								showingSavedText = false
+							}
+							function followCursor() { if (editor?.activeFocus) scroll.showCursor(editor) }
+							property bool showingSavedText: false
+							Component.onCompleted: {
+								showSavedText()
+								if (root.newNoteId !== card.noteId) return
+								root.newNoteId = ""
+								forceActiveFocus()
+							}
+							onTextChanged: {
+								if (!showingSavedText && text !== card.noteText)
+									root.editNote(card.index, card.noteId, text)
+							}
+							// Deferred until the card has its new height and place.
+							onCursorRectangleChanged: Qt.callLater(followCursor)
+							onActiveFocusChanged: {
+								if (activeFocus) Qt.callLater(followCursor)
+								else root.saveEdits()
+							}
+							Connections {
+								target: card
+								function onNoteTextChanged() { editor.showSavedText() }
 							}
 						}
 					}

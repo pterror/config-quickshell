@@ -10,7 +10,9 @@ DashboardWidget {
 	id: root
 	customizeText: true
 	implicitWidth: 260
-	preferredContentHeight: 260
+	preferredContentHeight: Math.max(260, content.implicitHeight + 2 * contentMargins)
+	minimumContentWidth: Math.max(160, Math.max(heading.implicitWidth, weekdays.implicitWidth, days.implicitWidth) + 2 * contentMargins)
+	minimumContentHeight: content.implicitHeight + 2 * contentMargins
 
 	// first-of-month anchor for the currently viewed month
 	property date viewDate: new Date(Time.time.getFullYear(), Time.time.getMonth(), 1)
@@ -28,10 +30,12 @@ DashboardWidget {
 	readonly property int monthLength: daysInMonth(viewDate.getFullYear(), viewDate.getMonth())
 
 	ColumnLayout {
+		id: content
 		anchors.fill: parent
 		spacing: Config._.style.widget.margins
 
 		RowLayout {
+			id: heading
 			Layout.fillWidth: true
 
 			Text {
@@ -49,13 +53,13 @@ DashboardWidget {
 				}
 			}
 
-			Text {
+			WidgetText {
+				widget: root
+				widgetPart: "month"
+				defaultColor: Config._.style.panel.fg
 				Layout.fillWidth: true
 				horizontalAlignment: Text.AlignHCenter
 				text: Time.months[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
-				color: root.configuredColor("textColor", Config._.style.panel.fg)
-				font.family: Config._.font.family
-				font.pointSize: root.configuredTextSize()
 				font.bold: true
 			}
 
@@ -76,6 +80,7 @@ DashboardWidget {
 		}
 
 		GridLayout {
+			id: weekdays
 			Layout.fillWidth: true
 			columns: 7
 			uniformCellWidths: true
@@ -84,19 +89,22 @@ DashboardWidget {
 
 			Repeater {
 				model: ["S", "M", "T", "W", "T", "F", "S"]
-				Text {
+				WidgetText {
+					required property string modelData
+					widget: root
+					widgetPart: "weekdays"
+					defaultSize: root.configuredTextSize() - 1
+					defaultColor: Config._.style.panel.accent
 					Layout.fillWidth: true
 					horizontalAlignment: Text.AlignHCenter
 					text: modelData
-					color: Config._.style.panel.accent
-					font.family: Config._.font.family
-					font.pointSize: root.configuredTextSize() - 1
 					font.bold: true
 				}
 			}
 		}
 
 		GridLayout {
+			id: days
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 			columns: 7
@@ -119,20 +127,24 @@ DashboardWidget {
 
 					Layout.fillWidth: true
 					Layout.fillHeight: true
+					implicitWidth: label.implicitWidth
+					implicitHeight: label.implicitHeight
 					radius: Config._.style.widget.radius
 					color: isToday ? Config._.style.panel.hoverBg : "transparent"
 					border.color: Config._.style.panel.accent
 					border.width: isToday ? 2 : 0
 
-					Text {
+					WidgetText {
+						id: label
+						widget: root
+						widgetPart: "days"
+						defaultSize: root.configuredTextSize() - 1
+						defaultColor: Config._.style.panel.fg
 						anchors.centerIn: parent
 						// Hide the number, not the cell: GridLayout closes the gap of a hidden item.
 						visible: cell.inMonth
 						text: cell.dayNumber
-						color: root.configuredColor("textColor", Config._.style.panel.fg)
 						font.bold: cell.isToday
-						font.family: Config._.font.family
-						font.pointSize: root.configuredTextSize() - 1
 					}
 				}
 			}

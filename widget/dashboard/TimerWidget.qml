@@ -11,9 +11,10 @@ DashboardWidget {
 	customizeText: true
 	contentMargins: 4
 	implicitWidth: 192
-	minimumContentWidth: implicitWidth
+	defaultTextSize: 19
+	minimumContentWidth: Math.max(implicitWidth, content.implicitWidth + 2 * contentMargins)
 	minimumContentHeight: preferredContentHeight
-	preferredContentHeight: root.running ? 64 : 88
+	preferredContentHeight: content.implicitHeight + 2 * contentMargins
 
 	readonly property var timer: TimerStore.timer(instanceId)
 	readonly property bool running: timer.endsAt > 0 && !finished
@@ -47,19 +48,25 @@ DashboardWidget {
 	}
 
 	ColumnLayout {
+		id: content
 		width: parent.width
 		anchors.top: parent.top
 		anchors.left: parent.left
 		anchors.right: parent.right
 		spacing: 2
 
-		Text {
-			Layout.alignment: Qt.AlignHCenter
+		WidgetText {
+			id: remaining
+			widget: root
+			widgetPart: "time"
+			defaultColor: Config._.style.panel.fg
 			text: TimerStore.formatDuration(root.remainingMs)
-			color: root.finished ? root.flashColor : root.configuredColor("textColor", Config._.style.panel.fg)
-			font.family: Config._.font.family
-			font.pointSize: root.configuredTextSize(19)
 			font.bold: true
+
+			Binding on color {
+				when: root.finished
+				value: root.flashColor
+			}
 		}
 
 		RowLayout {
@@ -70,24 +77,24 @@ DashboardWidget {
 			TimerNumberField {
 				value: root.hours
 				max: 99
-				implicitWidth: 28
-				implicitHeight: 20
+				widget: root
+				widgetPart: "fields"
 				onValueEdited: v => root.setDuration(v, root.minutes, root.seconds)
 			}
-			Text { text: ":"; color: root.configuredColor("textColor", Config._.style.panel.fg); font.pointSize: root.configuredTextSize() + 2 }
+			WidgetText { widget: root; widgetPart: "fields"; defaultSize: Config._.style.widget.fontSize + 2; text: ":" }
 			TimerNumberField {
 				value: root.minutes
 				max: 59
-				implicitWidth: 28
-				implicitHeight: 20
+				widget: root
+				widgetPart: "fields"
 				onValueEdited: v => root.setDuration(root.hours, v, root.seconds)
 			}
-			Text { text: ":"; color: root.configuredColor("textColor", Config._.style.panel.fg); font.pointSize: root.configuredTextSize() + 2 }
+			WidgetText { widget: root; widgetPart: "fields"; defaultSize: Config._.style.widget.fontSize + 2; text: ":" }
 			TimerNumberField {
 				value: root.seconds
 				max: 59
-				implicitWidth: 28
-				implicitHeight: 20
+				widget: root
+				widgetPart: "fields"
 				onValueEdited: v => root.setDuration(root.hours, root.minutes, v)
 			}
 		}
@@ -97,13 +104,15 @@ DashboardWidget {
 			spacing: 3
 
 			TimerButton {
+				widget: root
+				widgetPart: "buttons"
 				text: root.running ? "Pause" : "Start"
-				implicitHeight: 24
 				onClicked: root.running ? TimerStore.pauseTimer(root.instanceId) : TimerStore.startTimer(root.instanceId)
 			}
 			TimerButton {
+				widget: root
+				widgetPart: "buttons"
 				text: "Reset"
-				implicitHeight: 24
 				onClicked: TimerStore.resetTimer(root.instanceId)
 			}
 		}

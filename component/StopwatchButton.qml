@@ -5,6 +5,10 @@ Rectangle {
 	id: root
 
 	property alias text: label.text
+	property alias widget: label.widget
+	property alias widgetPart: label.widgetPart
+	property alias defaultSize: label.defaultSize
+	property alias defaultColor: label.defaultColor
 	property bool enabled: true
 	signal clicked()
 
@@ -16,12 +20,11 @@ Rectangle {
 	border.color: Config._.style.button.outline
 	border.width: Config._.style.button.border
 
-	Text {
+	WidgetText {
 		id: label
 		anchors.centerIn: parent
-		color: Config._.style.button.fg
-		font.family: Config._.font.family
-		font.pointSize: Config._.style.widget.fontSize
+		defaultSize: Config._.style.widget.fontSize
+		defaultColor: Config._.style.button.fg
 	}
 
 	MouseArea {

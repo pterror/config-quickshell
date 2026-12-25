@@ -1,0 +1,262 @@
+import QtQuick
+import QtQuick.Layouts
+import qs
+import qs.component as UI
+
+// Sets the color and size of a widget's selected parts, or of the whole widget if none are.
+PanelSurface {
+	id: root
+
+	required property var widget
+	property var parts: []
+	property bool pickerOpen: false
+	// Which color to set while the whole widget is selected.
+	property bool background: !(widget?.customizeText ?? false)
+
+	readonly property var part: parts.length ? widget?.partItems().find(item => item.widgetPart === parts[0]) ?? null : null
+	readonly property bool settingBackground: !parts.length && background
+	readonly property bool hasColor: parts.length ? !!part && part.defaultColor !== undefined
+		: !!widget && (widget.customizeText || widget.customizeAppearance)
+	readonly property bool hasSize: parts.length ? !!part && part.defaultSize !== undefined : !background && !!widget?.customizeText
+	// What the user chose, as saved.
+	readonly property var chosen: {
+		if (!widget) return {}
+		if (parts.length) return widget.partStyle(parts[0])
+		return background ? { color: widget.settings.panelColor }
+			: { color: widget.settings.textColor, size: widget.settings.textSize }
+	}
+	readonly property color shownColor: {
+		if (!widget) return "transparent"
+		if (part) return widget.partColor(parts[0], part.defaultColor ?? "transparent")
+		return background ? widget.configuredColor("panelColor", Config._.style.panel.bg)
+			: widget.configuredColor("textColor", Config._.style.widget.fg)
+	}
+	readonly property real shownSize: {
+		if (!widget) return 0
+		const size = part ? widget.partSize(parts[0], part.defaultSize ?? 0) : widget.configuredTextSize()
+		return Math.round(size * widget.savedScale * 10) / 10
+	}
+	// Names of theme settings, so that the widget follows the theme.
+	readonly property var swatches: {
+		const seen = []
+		return (settingBackground
+			? ["style.primaryBg", "style.secondaryBg", "style.widget.hoverBg", "style.highlightBg", "style.selectionBg",
+				"style.selection.bg", "style.wLogout.bg"]
+			: ["style.primaryFg", "style.accentFg", "style.secondaryFg", "style.network.uploadFg", "style.network.downloadFg",
+				"style.cpu.iowaitFg", "style.selection.outline"]).filter(path => {
+			const color = String(Config.get(path))
+			return !seen.includes(color) && seen.push(color)
+		})
+	}
+
+	implicitWidth: content.implicitWidth + 2 * theme.panel.margins
+	implicitHeight: content.implicitHeight + 2 * theme.panel.margins
+
+	onWidgetChanged: {
+		pickerOpen = false
+		background = !(widget?.customizeText ?? false)
+	}
+	onPartsChanged: if (pickerOpen) picker.show(shownColor)
+	onBackgroundChanged: if (pickerOpen) picker.show(shownColor)
+	onPickerOpenChanged: if (pickerOpen) picker.show(shownColor)
+
+	function save(change: var, preview = false) {
+		if (!widget) return
+		if (parts.length) {
+			widget.savePartStyles(parts, change, preview)
+			return
+		}
+		const settings = {}
+		if ("color" in change) settings[background ? "panelColor" : "textColor"] = change.color
+		if ("size" in change) settings.textSize = change.size
+		widget.saveSettings(settings, preview)
+	}
+
+	// Takes the size as it is on screen, in points.
+	function saveSize(size: real) {
+		const saved = Math.max(4, Math.min(400, size / (widget?.savedScale ?? 1)))
+		save({ size: Math.round(saved * 100) / 100 })
+	}
+
+	// Keeps clicks and the wheel from reaching what is below.
+	MouseArea {
+		anchors.fill: parent
+		acceptedButtons: Qt.AllButtons
+		onWheel: event => event.accepted = true
+	}
+
+	component ToolButton: UI.PanelButton {
+		property bool active: false
+		implicitHeight: 24
+		leftPadding: theme.button.margins * 1.5
+		focusPolicy: Qt.NoFocus
+		background: Rectangle {
+			radius: theme.button.radius
+			color: parent.active || parent.hovered ? theme.button.hoverBg : theme.button.bg
+			border.color: parent.active ? theme.selection.outline : "transparent"
+		}
+	}
+
+	component Swatch: MouseArea {
+		id: swatch
+		property bool active: false
+		default property alias content: face.data
+		property alias face: face
+		implicitWidth: 20
+		implicitHeight: 20
+		hoverEnabled: true
+		cursorShape: Qt.PointingHandCursor
+
+		Rectangle {
+			id: face
+			anchors.fill: parent
+			radius: 5
+			border.width: swatch.active ? 2 : 1
+			border.color: swatch.active || swatch.containsMouse ? root.theme.selection.outline : root.theme.glass.borderHover
+		}
+	}
+
+	ColumnLayout {
+		id: content
+		anchors.fill: parent
+		anchors.margins: root.theme.panel.margins
+		spacing: root.theme.panel.margins
+
+		RowLayout {
+			spacing: root.theme.widget.margins
+
+			ToolButton {
+				visible: !root.parts.length && !!root.widget?.customizeText && !!root.widget?.customizeAppearance
+				text: qsTr("Text")
+				active: !root.background
+				onClicked: root.background = false
+			}
+
+			ToolButton {
+				visible: !root.parts.length && !!root.widget?.customizeAppearance
+				text: qsTr("Background")
+				active: root.background
+				onClicked: root.background = true
+			}
+
+			Repeater {
+				model: root.hasColor ? root.swatches : []
+
+				Swatch {
+					required property string modelData
+					face.color: Config.get(modelData)
+					active: root.chosen.color === modelData
+					Accessible.role: Accessible.Button
+					Accessible.name: qsTr("Theme color %1").arg(modelData)
+					onClicked: root.save({ color: modelData })
+				}
+			}
+
+			Swatch {
+				visible: root.hasColor
+				active: root.pickerOpen
+				Accessible.role: Accessible.Button
+				Accessible.name: qsTr("Pick another color")
+				face.gradient: Gradient {
+					orientation: Gradient.Horizontal
+					GradientStop { position: 0; color: "#ff5555" }
+					GradientStop { position: 0.33; color: "#ffee55" }
+					GradientStop { position: 0.66; color: "#55ddaa" }
+					GradientStop { position: 1; color: "#7766ff" }
+				}
+				onClicked: root.pickerOpen = !root.pickerOpen
+			}
+
+			ToolButton {
+				visible: root.hasSize
+				text: "−"
+				autoRepeat: true
+				Accessible.name: qsTr("Smaller")
+				onClicked: root.saveSize(root.shownSize - 1)
+			}
+
+			UI.LauncherField {
+				id: sizeField
+				visible: root.hasSize
+				implicitWidth: 44
+				implicitHeight: 24
+				leftPadding: 4
+				rightPadding: 4
+				topPadding: 0
+				bottomPadding: 0
+				horizontalAlignment: TextInput.AlignHCenter
+				verticalAlignment: TextInput.AlignVCenter
+				Accessible.name: qsTr("Font size")
+				validator: DoubleValidator { bottom: 1; top: 400; decimals: 1; notation: DoubleValidator.StandardNotation; locale: "C" }
+				readonly property string shown: String(root.shownSize)
+				onShownChanged: if (!activeFocus || Number(text) !== root.shownSize) text = shown
+				Component.onCompleted: text = shown
+				onActiveFocusChanged: {
+					if (activeFocus) Qt.callLater(selectAll)
+					else text = shown
+				}
+				onEditingFinished: if (acceptableInput && Number(text) !== root.shownSize) root.saveSize(Number(text))
+
+				WheelHandler {
+					onWheel: event => root.saveSize(root.shownSize + (event.angleDelta.y > 0 ? 1 : -1))
+				}
+			}
+
+			ToolButton {
+				visible: root.hasSize
+				text: "+"
+				autoRepeat: true
+				Accessible.name: qsTr("Larger")
+				onClicked: root.saveSize(root.shownSize + 1)
+			}
+
+			Repeater {
+				model: root.widget?.customizeAlignment ? ["left", "center", "right"] : []
+
+				ToolButton {
+					id: alignButton
+					required property string modelData
+					implicitWidth: 24
+					active: (root.widget?.settings.alignment ?? "center") === modelData
+					Accessible.name: ({ left: qsTr("Align left"), center: qsTr("Align center"), right: qsTr("Align right") })[modelData]
+					onClicked: root.widget.saveSettings({ alignment: modelData })
+
+					contentItem: Item {
+						Repeater {
+							model: [12, 7, 10]
+
+							Rectangle {
+								required property int index
+								required property int modelData
+								width: modelData
+								height: 1.5
+								y: parent.height / 2 - 5 + index * 4
+								x: alignButton.modelData === "left" ? 0 : alignButton.modelData === "right"
+									? parent.width - width : (parent.width - width) / 2
+								color: root.theme.button.fg
+							}
+						}
+					}
+				}
+			}
+
+			ToolButton {
+				text: qsTr("Default")
+				enabled: root.chosen.color !== undefined && root.chosen.color !== ""
+					|| root.chosen.size !== undefined && root.chosen.size !== ""
+				Accessible.name: qsTr("Use the theme's color and size")
+				onClicked: {
+					root.save(root.settingBackground ? { color: undefined } : { color: undefined, size: undefined })
+					if (root.pickerOpen) picker.show(root.shownColor)
+				}
+			}
+		}
+
+		ColorPicker {
+			id: picker
+			visible: root.pickerOpen && root.hasColor
+			Layout.fillWidth: true
+			onPicked: (color, done) => root.save({ color }, !done)
+		}
+	}
+}

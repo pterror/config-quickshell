@@ -11,6 +11,7 @@ DashboardWidget {
 	id: root
 	implicitWidth: 300
 	preferredContentHeight: 210
+	minimumContentHeight: Math.max(100, title.implicitHeight + 60)
 	customizeText: true
 
 	readonly property string mode: settings.mode || "active"
@@ -77,14 +78,15 @@ DashboardWidget {
 	ColumnLayout {
 		anchors.fill: parent
 
-		Text {
+		WidgetText {
+			id: title
+			widget: root
+			widgetPart: "title"
 			Layout.fillWidth: true
 			visible: !!root.target && (root.settings.showTitle ?? true)
 			text: root.target?.title || root.target?.app || qsTr("Window preview")
 			textFormat: Text.PlainText
 			elide: Text.ElideRight
-			font.pointSize: root.configuredTextSize()
-			color: root.configuredColor("textColor", Config._.style.widget.fg)
 		}
 
 		QQC.AbstractButton {
@@ -100,15 +102,15 @@ DashboardWidget {
 				live: root.visible && root.settings.live === true
 				constraintSize: Qt.size(previewButton.width, previewButton.height)
 
-				Text {
+				WidgetText {
+					widget: root
+					widgetPart: "message"
 					anchors.centerIn: parent
 					visible: !parent.hasContent
 					text: root.target ? qsTr("Preview unavailable") : root.emptyMessage
-					font.pointSize: root.configuredTextSize()
 					width: parent.width
 					wrapMode: Text.WordWrap
 					horizontalAlignment: Text.AlignHCenter
-					color: root.configuredColor("textColor", Config._.style.widget.fg)
 				}
 			}
 			contentItem: Item {}

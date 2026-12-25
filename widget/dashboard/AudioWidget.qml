@@ -7,15 +7,22 @@ DashboardWidget {
 	id: root
 	customizeText: true
 	implicitWidth: 248
-	minimumContentWidth: implicitWidth
+	minimumContentWidth: Math.max(implicitWidth, labelMetrics.advanceWidth + 100)
 	minimumContentHeight: preferredContentHeight
 	preferredContentHeight: Math.max(144, controls.implicitHeight + 2 * contentMargins)
+
+	TextMetrics {
+		id: labelMetrics
+		font.family: Config._.font.family
+		font.pointSize: root.partSize("labels", root.configuredTextSize())
+		font.bold: true
+		text: qsTr("Microphone")
+	}
 
 	VolumeControls {
 		id: controls
 		anchors.fill: parent
 		contentMargins: 0
-		labelPointSize: root.configuredTextSize()
-		labelColor: root.configuredColor("textColor", Config._.style.widget.fg)
+		widget: root
 	}
 }

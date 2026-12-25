@@ -10,12 +10,7 @@ QQC.Popup {
 
 	popupType: QQC.Popup.Item
 
-	background: Rectangle {
-		radius: root.theme.panel.radius
-		color: root.theme.panel.bg
-		border.color: root.theme.panel.outline
-		border.width: root.theme.widget.border
-	}
+	background: PanelSurface {}
 
 	enter: Transition {
 		NumberAnimation {
