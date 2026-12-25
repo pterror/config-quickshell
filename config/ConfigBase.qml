@@ -545,6 +545,18 @@ Singleton {
 			property real opacity: 1
 		}
 
+		property QtObject lock: QtObject {
+			// A QML file to use in place of the password field, relative to the shell's folder. It works
+			// like a text field (`text`, `accepted()`) or like a button (`clicked()` when a game is won,
+			// `canceled()` when it is lost). See window/LockScreen.qml.
+			property string input: ""
+			// What winning does: "password" brings up the password field, "unlock" unlocks without one.
+			property string win: "password"
+			property bool beforeSleep: true
+			// A file in /etc/pam.d. If it doesn't exist, "login" is used.
+			property string pamService: "login"
+		}
+
 		property QtObject notifications: QtObject {
 			// Holds back popups, except critical ones. They still go to the history.
 			property bool doNotDisturb: false

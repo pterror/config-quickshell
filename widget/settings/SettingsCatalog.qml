@@ -27,7 +27,7 @@ QtObject {
 
 	readonly property var valueControls: Controls.choices("value", qsTr("Plain bar"))
 
-	readonly property var sections: [_general, _wallpaper, _motion, _workspaces, _notifications, _colors, _shape, _launcher, _troubleshooting]
+	readonly property var sections: [_general, _wallpaper, _motion, _workspaces, _notifications, _lock, _colors, _shape, _launcher, _troubleshooting]
 
 	// row ID -> row, where the ID is the row's first path.
 	readonly property var rows: {
@@ -323,6 +323,27 @@ QtObject {
 			{ path: "style.notification.imageSize", type: "number", from: 16, to: 96, step: 4, unit: qsTr("px"), label: qsTr("Picture size"), keywords: "avatar profile image" },
 			{ path: "notifications.historyLimit", type: "number", from: 0, to: 1000, step: 10, label: qsTr("Notifications to keep in the history") },
 			{ path: "style.notification.width", type: "number", from: 200, to: 800, step: 10, unit: qsTr("px"), label: qsTr("Pop-up width"), keywords: "size" },
+		] },
+	])
+
+	readonly property var _lock: _section("lock", qsTr("Lock screen"), [
+		{ title: "", rows: [
+			{ path: "lock.beforeSleep", type: "toggle", label: qsTr("Lock before sleep"), keywords: "suspend hibernate",
+				help: qsTr("Covers the screens before the computer suspends or hibernates.") },
+		] },
+		{ title: qsTr("Unlocking"), note: qsTr("Typing your password and pressing Enter always unlocks."), rows: [
+			{ path: "lock.input", type: "path", filters: [qsTr("QML files (*.qml)")], placeholder: qsTr("Password field"),
+				label: qsTr("What to unlock with"), keywords: "game toy input password",
+				help: qsTr("A QML file that works like a text field, or a game that works like a button.") },
+			{ path: "lock.win", type: "choice", label: qsTr("Winning a game"), keywords: "toy password",
+				choices: [
+					{ label: qsTr("Brings up the password field"), value: "password" },
+					{ label: qsTr("Unlocks without a password"), value: "unlock" },
+				] },
+		] },
+		{ title: qsTr("Password check"), collapsed: true, rows: [
+			{ path: "lock.pamService", type: "text", label: qsTr("PAM service"), keywords: "authentication",
+				help: qsTr("A file in /etc/pam.d. One that doesn't take your password locks you out, so try it with lock-preview.qml first.") },
 		] },
 	])
 
