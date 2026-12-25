@@ -30,7 +30,7 @@ Rectangle {
 		Text {
 			font.pointSize: 12
 			color: Config._.style.greeter.fg
-			text: Time.days[Time.time.getDay()] + ", " + Time.months[Time.time.getMonth()] + " " + Time.time.getDate()
+			text: Config.formatDate(Time.time, "dddd, MMMM d")
 		}
 		Text {
 			property string period: Time.time.getHours() < 12 ?

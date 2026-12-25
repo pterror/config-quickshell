@@ -24,7 +24,7 @@ import qs.io.search
 QtObject {
 	id: root
 
-	readonly property var sections: [_general, _wallpaper, _motion, _workspaces, _colors, _shape, _launcher, _troubleshooting]
+	readonly property var sections: [_general, _wallpaper, _motion, _workspaces, _notifications, _colors, _shape, _launcher, _troubleshooting]
 
 	// row ID -> row, where the ID is the row's first path.
 	readonly property var rows: {
@@ -67,6 +67,8 @@ QtObject {
 		"style.visualizer.barsBg": "style.rectangle.bg",
 		"style.greeter.fg": "style.secondaryFg",
 		"style.activateLinux.fg": "style.secondaryFg",
+		"style.notification.outline": "style.panel.outline",
+		"style.notification.criticalOutline": "style.accentFg",
 		"style.widget.border": "style.glass.borderWidth",
 		"style.window.border": "style.glass.borderWidth",
 		"style.hBar.border": "style.widget.border",
@@ -128,6 +130,17 @@ QtObject {
 		value: screen.name,
 	}))
 
+	readonly property var dateLocales: [{ label: qsTr("The system's"), value: "" }].concat([
+		"ar_EG", "bg_BG", "ca_ES", "cs_CZ", "da_DK", "de_AT", "de_CH", "de_DE", "el_GR", "en_AU", "en_CA", "en_GB",
+		"en_IE", "en_IN", "en_NZ", "en_US", "en_ZA", "es_ES", "es_MX", "et_EE", "fa_IR", "fi_FI", "fr_CA", "fr_FR",
+		"he_IL", "hi_IN", "hr_HR", "hu_HU", "id_ID", "it_IT", "ja_JP", "ko_KR", "lt_LT", "lv_LV", "nb_NO", "nl_NL",
+		"pl_PL", "pt_BR", "pt_PT", "ro_RO", "ru_RU", "sk_SK", "sl_SI", "sr_RS", "sv_SE", "th_TH", "tr_TR", "uk_UA",
+		"vi_VN", "zh_CN", "zh_TW",
+	].map(name => {
+		const locale = Qt.locale(name)
+		return { label: qsTr("%1 (%2)").arg(locale.nativeLanguageName).arg(locale.nativeTerritoryName), value: name }
+	}))
+
 	readonly property var networkInterfaces: _interfaces.text().split("\n")
 		.map(line => /^\s*([^\s:]+):/.exec(line)?.[1]).filter(name => name && name !== "lo")
 		.map(name => ({ label: name, value: name }))
@@ -186,6 +199,10 @@ QtObject {
 					{ label: qsTr("Over windows, when opened"), value: "overlay" },
 					{ label: qsTr("On the desktop, always"), value: "background" },
 				] },
+		] },
+		{ title: qsTr("Dates and times"), rows: [
+			{ path: "dateLocale", type: "choice", choices: "dateLocales", label: qsTr("Language and format"), keywords: "locale region week calendar clock",
+				help: qsTr("For dates and times, and the first day of the week.") },
 		] },
 		{ title: qsTr("Programs and network"), rows: [
 			{ path: "terminal", type: "text", label: qsTr("Terminal"), help: qsTr("The command that runs terminal apps opened from the launcher.") },
@@ -272,16 +289,29 @@ QtObject {
 	])
 
 	readonly property var _workspaces: _section("workspaces", qsTr("Workspaces"), [
-		{ title: qsTr("Workspaces overview"), rows: [
+		{ title: "", rows: [
 			{ path: "workspaceCount", type: "number", from: 1, to: 20, step: 1, label: qsTr("Workspaces to always show"),
-				help: qsTr("Empty ones are included up to this number.") },
+				help: qsTr("The bar, the overview, and widgets include empty ones up to this number.") },
+		] },
+		{ title: qsTr("Workspaces overview"), rows: [
 			{ path: "workspacesOverview.showSpecial", type: "toggle", label: qsTr("Include special workspaces"), keywords: "scratchpad hyprland" },
 			{ path: "workspacesOverview.livePreviews", type: "toggle", label: qsTr("Live window previews"),
 				help: qsTr("Off shows each window as it was when the overview opened.") },
 		] },
-		{ title: qsTr("Workspace preview widgets"), rows: [
-			{ path: "liveWorkspacePreviews", type: "toggle", label: qsTr("Live previews"),
-				help: qsTr("For widgets where you haven't chosen this on the widget itself.") },
+		{ title: qsTr("Preview widgets"), note: qsTr("For widgets where you haven't chosen this on the widget itself."), rows: [
+			{ path: "liveWorkspacePreviews", type: "toggle", label: qsTr("Live workspace previews") },
+			{ path: "liveWindowPreviews", type: "toggle", label: qsTr("Live window previews") },
+		] },
+	])
+
+	readonly property var _notifications: _section("notifications", qsTr("Notifications"), [
+		{ title: "", rows: [
+			{ path: "notifications.doNotDisturb", type: "toggle", label: qsTr("Do not disturb"), keywords: "quiet silence popup",
+				help: qsTr("Holds back pop-ups, except critical ones. They still go to the history.") },
+			{ path: "notifications.popupDuration", type: "number", from: 1000, to: 60000, step: 500, unit: qsTr("ms"), label: qsTr("Hide pop-ups after"),
+				help: qsTr("Unless the app sets a time itself. Critical ones stay until you dismiss them."), keywords: "timeout duration" },
+			{ path: "notifications.historyLimit", type: "number", from: 0, to: 1000, step: 10, label: qsTr("Notifications to keep in the history") },
+			{ path: "style.notification.width", type: "number", from: 200, to: 800, step: 10, unit: qsTr("px"), label: qsTr("Pop-up width"), keywords: "size" },
 		] },
 	])
 
@@ -348,6 +378,11 @@ QtObject {
 		{ title: qsTr("Workspaces overview"), collapsed: true, rows: [
 			{ path: "style.workspacesOverview.bg", type: "color", label: qsTr("Background") },
 			{ path: "style.workspacesOverview.specialOutline", type: "color", label: qsTr("Special workspaces") },
+		] },
+		{ title: qsTr("Notifications"), collapsed: true, rows: [
+			{ path: "style.notification.bg", type: "color", label: qsTr("Pop-up background") },
+			{ path: "style.notification.outline", type: "color", label: qsTr("Pop-up outline") },
+			{ path: "style.notification.criticalOutline", type: "color", label: qsTr("Outline of critical pop-ups") },
 		] },
 		{ title: qsTr("Log-out menu"), collapsed: true, rows: [
 			{ path: "style.wLogout.bg", type: "color", label: qsTr("Background") },

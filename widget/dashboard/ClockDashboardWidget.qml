@@ -30,8 +30,7 @@ DashboardWidget {
 		.filter(item => item.sized).map(item => Math.ceil(item.naturalWidth) + contentMargins * 2))
 
 	readonly property real themeSize: Config._.style.widget.fontSize
-	readonly property var locale: typeof Config._.dateLocale === "string" ? Qt.locale(Config._.dateLocale)
-		: Config._.dateLocale ?? Qt.locale()
+	readonly property var locale: Config.dateLocale
 	readonly property var systemFormats: ({
 		shortTime: locale.timeFormat(Locale.ShortFormat), longTime: locale.timeFormat(Locale.LongFormat),
 		shortDate: locale.dateFormat(Locale.ShortFormat), longDate: locale.dateFormat(Locale.LongFormat),

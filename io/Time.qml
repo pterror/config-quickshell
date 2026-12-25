@@ -4,19 +4,22 @@ import QtQuick
 import Quickshell
 
 Singleton {
-	property SystemClock clock: SystemClock { id: clock; precision: SystemClock.Seconds }
+	SystemClock {
+		id: clock
+		precision: SystemClock.Seconds
+		onDateChanged: update()
+	}
+
 	property alias rawTime: clock.date
 	property alias precision: clock.precision
-	property date time: new Date(Number(clock.date) + timeDelta)
+	// Set by update() instead of a binding: a hot reload stops JavaScript before it destroys
+	// singletons, and a binding that the clock triggers in between logs a warning.
+	property date time: clock.date
 	property real timeDelta: 0
+	onTimeDeltaChanged: update()
 	property int hour: time.getHours()
 	property int minute: time.getMinutes()
 	property int second: time.getSeconds()
-	property list<var> days: [
-		"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
-	]
-	property list<string> months: [
-		"January", "February", "March", "April", "May", "June",
-		"July", "August", "September", "October", "November", "December",
-	]
+
+	function update() { time = new Date(Number(clock.date) + timeDelta) }
 }

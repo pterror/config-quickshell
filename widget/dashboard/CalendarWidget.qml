@@ -5,7 +5,8 @@ import qs.component
 import qs
 
 // Monthly calendar. Navigate months with the arrow buttons; today (real, not the
-// viewed month) is highlighted whenever it falls within the visible grid.
+// viewed month) is highlighted whenever it falls within the visible grid. Clicking the
+// name of another month returns to the current one.
 DashboardWidget {
 	id: root
 	customizeText: true
@@ -15,7 +16,9 @@ DashboardWidget {
 	minimumContentHeight: content.implicitHeight + 2 * contentMargins
 
 	// first-of-month anchor for the currently viewed month
-	property date viewDate: new Date(Time.time.getFullYear(), Time.time.getMonth(), 1)
+	property date viewDate: currentMonth
+	readonly property date currentMonth: new Date(Time.time.getFullYear(), Time.time.getMonth(), 1)
+	readonly property bool viewsToday: Number(viewDate) === Number(currentMonth)
 	readonly property date today: Time.time
 
 	function prevMonth() { viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1) }
@@ -25,8 +28,9 @@ DashboardWidget {
 		return new Date(year, month + 1, 0).getDate()
 	}
 
-	// Sunday-first weekday index of the 1st of the viewed month
-	readonly property int leadingBlanks: viewDate.getDay()
+	// 0 for Sunday
+	readonly property int firstWeekday: Config.dateLocale.firstDayOfWeek % 7
+	readonly property int leadingBlanks: (viewDate.getDay() - firstWeekday + 7) % 7
 	readonly property int monthLength: daysInMonth(viewDate.getFullYear(), viewDate.getMonth())
 
 	ColumnLayout {
@@ -59,8 +63,17 @@ DashboardWidget {
 				defaultColor: Config._.style.panel.fg
 				Layout.fillWidth: true
 				horizontalAlignment: Text.AlignHCenter
-				text: Time.months[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
+				text: Config.dateLocale.standaloneMonthName(root.viewDate.getMonth()) + " " + root.viewDate.getFullYear()
 				font.bold: true
+
+				MouseArea {
+					anchors.fill: parent
+					enabled: !root.viewsToday
+					cursorShape: Qt.PointingHandCursor
+					Accessible.role: Accessible.Button
+					Accessible.name: qsTr("Go to the current month")
+					onClicked: root.viewDate = Qt.binding(() => root.currentMonth)
+				}
 			}
 
 			Text {
@@ -88,16 +101,16 @@ DashboardWidget {
 			rowSpacing: 2
 
 			Repeater {
-				model: ["S", "M", "T", "W", "T", "F", "S"]
+				model: 7
 				WidgetText {
-					required property string modelData
+					required property int index
 					widget: root
 					widgetPart: "weekdays"
 					defaultSize: root.configuredTextSize() - 1
 					defaultColor: Config._.style.panel.accent
 					Layout.fillWidth: true
 					horizontalAlignment: Text.AlignHCenter
-					text: modelData
+					text: Config.dateLocale.standaloneDayName((index + root.firstWeekday) % 7, Locale.NarrowFormat)
 					font.bold: true
 				}
 			}

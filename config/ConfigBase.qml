@@ -349,16 +349,18 @@ Singleton {
 		return /^special:/i.test(name);
 	}
 
+	readonly property var dateLocale: root.dateLocale ? Qt.locale(root.dateLocale) : Qt.locale()
+
 	function formatDateTime(date: date, format = Locale.LongFormat): string {
-		return date.toLocaleString(root.dateLocale, format)
+		return date.toLocaleString(dateLocale, format)
 	}
 
 	function formatDate(date: date, format = Locale.LongFormat): string {
-		return date.toLocaleDateString(root.dateLocale, format)
+		return date.toLocaleDateString(dateLocale, format)
 	}
 
 	function formatTime(date: date, format = Locale.LongFormat): string {
-		return date.toLocaleTimeString(root.dateLocale, format)
+		return date.toLocaleTimeString(dateLocale, format)
 	}
 
 	function withBgOpacity(color: string): string {
@@ -468,13 +470,14 @@ Singleton {
 		property real backgroundOpacity: 0.55
 		property bool moreTransparency: false
 		property bool reducedMotion: false
+		// Whether preview widgets are live if their own settings don't say.
 		property bool liveWindowPreviews: false
 		property bool liveWorkspacePreviews: true
 		property int workspaceCount: 9
 		property url baseUrl: ""
 		property int frameRate: 60
-		property var locale: undefined
-		property var dateLocale: root.locale
+		// The locale that dates and times are written in, such as "en_GB", or "" for the system's.
+		property string dateLocale: ""
 		property string terminal: Quickshell.env("TERMINAL") || "ghostty"
 		property string shell: Quickshell.env("SHELL") ?? "bash"
 

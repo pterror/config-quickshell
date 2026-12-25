@@ -71,7 +71,7 @@ DashboardWidget {
 		] },
 		{ key: "query", label: qsTr("Window query"), placeholder: qsTr("Title, app, or workspace"), visible: mode === "query" },
 		{ key: "windowKey", label: qsTr("Open window"), choices: windowChoices, visible: mode === "window" },
-		{ key: "live", label: qsTr("Live preview"), type: "toggle" },
+		{ key: "live", label: qsTr("Live preview"), type: "toggle", defaultValue: Config._.liveWindowPreviews },
 		{ key: "showTitle", label: qsTr("Show title"), type: "toggle", defaultValue: true },
 	]
 
@@ -99,7 +99,7 @@ DashboardWidget {
 
 			background: ScreencopyView {
 				captureSource: root.visible ? root.target?.source ?? null : null
-				live: root.visible && root.settings.live === true
+				live: root.visible && (root.settings.live ?? Config._.liveWindowPreviews) === true
 				constraintSize: Qt.size(previewButton.width, previewButton.height)
 
 				WidgetText {
