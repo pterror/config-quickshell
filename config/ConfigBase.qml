@@ -471,6 +471,8 @@ Singleton {
 			property list<string> formats: ["*"]
 			// { <screen name>: { rotation, zoom, x, y } }, which WallpaperView describes and changes.
 			property var views: ({})
+			// How bright the plain background behind the 3D model is at night, where 1 is as by day.
+			property real nightBrightness: 0.35
 			property real seed: Math.floor((Number(Time.time) - 7.5 * _HOUR_MS - Time.time.getTimezoneOffset() * _MIN_MS) / _DAY_MS)
 			property QtObject panorama: QtObject {
 				property real fov: 60

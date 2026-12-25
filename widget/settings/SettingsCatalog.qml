@@ -230,6 +230,8 @@ QtObject {
 				] },
 			{ path: "wallpapers.folder", type: "path", folder: true, label: qsTr("Picture folder"),
 				help: qsTr("Each screen shows a picture from here, and a different one each day."), keywords: "background image" },
+			{ path: "wallpapers.nightBrightness", type: "number", from: 0, to: 1, step: 0.05, decimals: 2, label: qsTr("Background brightness at night"),
+				help: qsTr("Of the plain color behind the 3D model. 1 keeps it as by day."), keywords: "dim dark 3d model" },
 			{ path: "wallpapers.formats", type: "patterns", label: qsTr("Files to use from the folder"),
 				help: qsTr("Separate patterns with commas, such as *.jpg, *.png. A single * allows every file."), keywords: "extension type" },
 		] },
