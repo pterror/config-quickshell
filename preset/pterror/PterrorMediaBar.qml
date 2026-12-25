@@ -219,7 +219,8 @@ PanelWindow {
 				onPanelRequested: (button, panel) => root.togglePanel(button, panel)
 				Layout.fillWidth: true
 				Layout.minimumWidth: 0
-				Layout.preferredWidth: mediaText.implicitWidth + Config._.style.button.margins * 2
+				// Layouts round widths, and rounding down would cut the text.
+				Layout.preferredWidth: Math.ceil(mediaText.implicitWidth) + Config._.style.button.margins * 2
 				Accessible.name: qsTr("Media controls")
 				Accessible.description: mediaText.text
 				toolTip: mediaText.text
