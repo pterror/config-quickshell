@@ -7,9 +7,12 @@ import qs.component
 import qs.io
 import qs.widget
 import qs.widget.connectivity
+import qs.window
 
 ShellRoot {
 	Component.onCompleted: Config.baseUrl = Qt.resolvedUrl(".")
+
+	SettingsWindow {}
 
 	FloatingWindow {
 		id: window

@@ -35,12 +35,6 @@ Singleton {
 	// Whether the user chose this setting, even if it equals its default, or any setting in a group.
 	function isChosen(path: string): bool { return store.isChosen(path) }
 
-	function setLauncherSettings(changes: var) {
-		const values = {}
-		for (const key of Object.keys(changes)) values["launcher." + key] = changes[key]
-		store.set(values)
-	}
-
 	// Search providers declare their own switches, so their defaults arrive when they load.
 	function addLauncherDefaults(values: var) { store.addDefaults("launcher", values) }
 
