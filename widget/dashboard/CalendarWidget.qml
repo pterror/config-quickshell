@@ -78,6 +78,7 @@ DashboardWidget {
 		GridLayout {
 			Layout.fillWidth: true
 			columns: 7
+			uniformCellWidths: true
 			columnSpacing: 2
 			rowSpacing: 2
 
@@ -99,6 +100,7 @@ DashboardWidget {
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 			columns: 7
+			uniformCellWidths: true
 			columnSpacing: 2
 			rowSpacing: 2
 
@@ -118,13 +120,17 @@ DashboardWidget {
 					Layout.fillWidth: true
 					Layout.fillHeight: true
 					radius: Config._.style.widget.radius
-					color: isToday ? Config._.style.panel.accent : "transparent"
-					visible: inMonth
+					color: isToday ? Config._.style.panel.hoverBg : "transparent"
+					border.color: Config._.style.panel.accent
+					border.width: isToday ? 2 : 0
 
 					Text {
 						anchors.centerIn: parent
+						// Hide the number, not the cell: GridLayout closes the gap of a hidden item.
+						visible: cell.inMonth
 						text: cell.dayNumber
-						color: cell.isToday ? Config._.style.panel.bg : root.configuredColor("textColor", Config._.style.panel.fg)
+						color: root.configuredColor("textColor", Config._.style.panel.fg)
+						font.bold: cell.isToday
 						font.family: Config._.font.family
 						font.pointSize: root.configuredTextSize() - 1
 					}
