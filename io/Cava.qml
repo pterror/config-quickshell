@@ -14,7 +14,9 @@ Scope {
 		smoothing: { noise_reduction: noiseReduction },
 		output: {
 			method: "raw",
-			bit_format: 8,
+			// Process output is decoded as UTF-8, which corrupts binary values above 127.
+			data_format: "ascii",
+			ascii_max_range: 1000,
 			channels: channels,
 			mono_option: monoOption,
 		}
@@ -27,11 +29,14 @@ Scope {
 	}
 
 	Process {
-		property int index: 0
 		id: process
 		stdinEnabled: true
 		command: ["cava", "-p", "/dev/stdin"]
-		onExited: { stdinEnabled = true; index = 0 }
+		onExited: {
+			stdinEnabled = true
+			values = Array(count).fill(0)
+			restartTimer.start()
+		}
 		onStarted: {
 			const iniParts = []
 			for (const k in config) {
@@ -48,23 +53,20 @@ Scope {
 			stdinEnabled = false
 		}
 		stdout: SplitParser {
-			property var newValues: Array(count).fill(0)
-			splitMarker: ""
 			onRead: data => {
-				const length = config.general.bars;
-				if (process.index + data.length > length) {
-					process.index = 0;
-				}
-				for (let i = 0; i < data.length; i += 1) {
-					const newIndex = i + process.index;
-					if (newIndex > length) {
-						break;
-					}
-					newValues[newIndex] = Math.min(data.charCodeAt(i), 128) / 128;
-				}
-				process.index += data.length;
-				values = newValues;
+				// Every bar ends in ";", so a whole frame splits into bars + 1 parts.
+				const parts = data.split(";")
+				if (parts.length !== config.general.bars + 1) return
+				parts.pop()
+				values = parts.map(part => part / config.output.ascii_max_range)
 			}
 		}
+	}
+
+	// cava exits when PipeWire goes away.
+	Timer {
+		id: restartTimer
+		interval: 1000
+		onTriggered: process.running = true
 	}
 }
