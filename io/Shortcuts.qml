@@ -111,6 +111,18 @@ Singleton {
 			}
 
 			GlobalShortcut {
+				name: "media:previous"
+				description: "go to the previous media track"
+				onPressed: if (Config.mpris.currentPlayer?.canGoPrevious) Config.mpris.currentPlayer.previous()
+			}
+
+			GlobalShortcut {
+				name: "media:next"
+				description: "go to the next media track"
+				onPressed: if (Config.mpris.currentPlayer?.canGoNext) Config.mpris.currentPlayer.next()
+			}
+
+			GlobalShortcut {
 				name: "audio:volume_up"
 				description: "increase speaker volume by 5%"
 				onPressed: Config.services.audio.changeVolume(0.05)

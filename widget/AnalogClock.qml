@@ -30,7 +30,9 @@ Rectangle {
 	// What increase() and decrease() move the minute hand by, in ms.
 	property real stepSize: 60000
 	readonly property bool pressed: area.pressed || hourArea.pressed || minuteArea.pressed || secondArea.pressed
-	// Fires whenever `value` drifts from the real time, while a hand is dragged or swings back.
+	// How far `value` is from the real time, in ms. Exactly 0 while the hands are at rest.
+	property real offset: 0
+	// Fires while a hand is dragged or swings back, and once more when `offset` is back at 0.
 	signal moved()
 	property real _value: Date.now()
 	property bool hourDragged: false
@@ -61,7 +63,7 @@ Rectangle {
 	}
 
 	FrameAnimation {
-		running: secondHandVisible || hourDragged || minuteDraged || secondDragged
+		running: secondHandVisible || hourDragged || minuteDragged || secondDragged
 		onTriggered: {
 			actualSecondAngle = -(Number(new Date()) / 1000 % 60 * (360 / 60))
 			if (hourDragged) {
@@ -105,8 +107,10 @@ Rectangle {
 					(actualMinuteAngle - minuteAngle) / 6 /* 1 / 6 = 60 / 360 */ * 60000 +
 					(actualSecondAngle - secondAngle) / 6 /* 1 / 6 = 60 / 360 */ * 1000
 			}
+			const changed = offset !== 0 || root.offset !== 0
+			root.offset = offset
 			_value = Date.now() + offset
-			if (offset !== 0) moved()
+			if (changed) moved()
 		}
 	}
 
@@ -132,7 +136,10 @@ Rectangle {
 				case "second": { updateSecondDrag(coord); break }
 			}
 		}
-		onReleased: {
+		onReleased: release()
+		onCanceled: release()
+
+		function release() {
 			switch (draggingHand) {
 				case "hour": { startHourSpring(); break }
 				case "minute": { startMinuteSpring(); break }
@@ -180,6 +187,7 @@ Rectangle {
 			anchors.rightMargin: -8
 			cursorShape: Qt.PointingHandCursor
 			onReleased: startHourSpring()
+			onCanceled: startHourSpring()
 			onPositionChanged: updateHourDrag(mapToItem(root, mouseX, mouseY))
 		}
 	}
@@ -223,6 +231,7 @@ Rectangle {
 			anchors.rightMargin: -8
 			cursorShape: Qt.PointingHandCursor
 			onReleased: startMinuteSpring()
+			onCanceled: startMinuteSpring()
 			onPositionChanged: updateMinuteDrag(mapToItem(root, mouseX, mouseY))
 		}
 	}
@@ -260,6 +269,7 @@ Rectangle {
 			anchors.rightMargin: -8
 			cursorShape: Qt.PointingHandCursor
 			onReleased: startSecondSpring()
+			onCanceled: startSecondSpring()
 			onPositionChanged: updateSecondDrag(mapToItem(root, mouseX, mouseY))
 		}
 	}

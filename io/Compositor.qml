@@ -24,7 +24,19 @@ Singleton {
 	readonly property var workspaces: backendHandle?.workspaces ?? null
 	readonly property var focusedScreen: Quickshell.screens.find(screen => screen.name === focusedMonitor?.name) ?? null
 
-	readonly property var activeToplevel: isHyprland ? H.Hyprland.activeToplevel : ToplevelManager.activeToplevel
+	// The focused window. While the shell itself has the keyboard, as in the launcher, it is the one
+	// that had it before. It is null on a workspace where nothing has been focused.
+	readonly property var activeToplevel: {
+		const toplevel = _focusedToplevel ?? _lastToplevel
+		if (!toplevel || !toplevels?.values.includes(toplevel)) return null
+		// Hyprland still reports the last window on an empty workspace. A window on a special
+		// workspace is shown over the focused one.
+		const workspace = toplevel.workspace
+		return !workspace || workspace === focusedWorkspace || Config.isSpecialWorkspace(workspace.name) ? toplevel : null
+	}
+	readonly property var _focusedToplevel: isHyprland ? H.Hyprland.activeToplevel : ToplevelManager.activeToplevel
+	property var _lastToplevel: null
+	on_FocusedToplevelChanged: if (_focusedToplevel) _lastToplevel = _focusedToplevel
 	readonly property var toplevels: isHyprland ? H.Hyprland.toplevels : ToplevelManager.toplevels
 	readonly property var workspacesById: {
 		const result = {}
@@ -36,15 +48,6 @@ Singleton {
 	property string submap: ""
 	property var overlayAddress: undefined
 	property bool isOverlaid: false
-	property string activeAddress: ""
-	property string activeTitle: ""
-	property string activeClass: ""
-
-	property QtObject activeWindow: QtObject {
-		property string address: root.activeAddress
-		property string title: root.activeTitle
-		property string klass: root.activeClass
-	}
 
 	property QtObject activeKeyboardLayout: QtObject {
 		property string keyboard: "(unknown)"
@@ -58,25 +61,29 @@ Singleton {
 		return String(address ?? "").replace(/^address:/, "").replace(/^0x/i, "")
 	}
 
-	function updateActiveWindowState() {
-		activeAddress = normalizeAddress(activeToplevel?.address)
-		activeTitle = activeToplevel?.title ?? ""
-		activeClass = activeToplevel?.appId ?? ""
+	// The number a workspace is reached by, which is negative if it only has a name. In Sway and i3,
+	// `id` is something else.
+	function workspaceNumber(workspace) {
+		return isHyprland ? workspace.id : workspace.number
 	}
 
 	function focusWorkspace(name) {
 		const requested = String(name)
-		const workspace = workspaces?.values?.find(value =>
-			value.name === requested || String(value.id) === requested || String(value.num ?? value.number ?? "") === requested
-		) ?? null
+		const workspace = workspaces?.values?.find(value => value.name === requested)
+			?? workspaces?.values?.find(value => String(workspaceNumber(value)) === requested)
 		if (workspace?.activate) {
 			workspace.activate()
 			return
 		}
 		if (isHyprland)
-			H.Hyprland.dispatch(`workspace ${requested}`)
+			dispatchHyprland(`workspace ${requested}`, `hl.dsp.focus({ workspace = ${JSON.stringify(requested)} })`)
 		else if (isI3)
 			I.I3.dispatch(`workspace ${requested}`)
+	}
+
+	// Hyprland takes dispatchers in the language of its config file.
+	function dispatchHyprland(classic, lua) {
+		H.Hyprland.dispatch(H.Hyprland.usingLua ? lua : classic)
 	}
 
 	function focusWorkspaceOnCurrentMonitor(id) {
@@ -90,12 +97,13 @@ Singleton {
 		}
 	}
 
-	Connections {
-		target: root.activeToplevel ?? null
-		function onTitleChanged() { root.updateActiveWindowState() }
-	}
+	// Outside Hyprland, windows don't tell their workspace. If none has the focus soon after a switch,
+	// the last one was left behind.
+	onFocusedWorkspaceChanged: if (!isHyprland) settle.restart()
 
-	Component.onCompleted: {
-		updateActiveWindowState()
+	Timer {
+		id: settle
+		interval: 100
+		onTriggered: root._lastToplevel = root._focusedToplevel
 	}
 }

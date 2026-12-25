@@ -141,12 +141,22 @@ DashboardWidget {
 		}
 
 		ListView {
+			id: events
 			Layout.fillWidth: true
 			Layout.fillHeight: true
 			clip: true
 			interactive: contentHeight > height
 			spacing: 2
 			model: root.sortedEvents
+
+			WidgetText {
+				widget: root
+				widgetPart: "titles"
+				parent: events
+				anchors.centerIn: parent
+				visible: root.sortedEvents.length === 0
+				text: qsTr("No events")
+			}
 
 			delegate: Rectangle {
 				id: eventRow

@@ -309,7 +309,8 @@ ShellRoot {
 
 				AnalogClock {
 					id: clock
-					onMoved: Time.timeDelta = value - Date.now()
+					onMoved: Time.timeDelta = offset
+					Component.onDestruction: Time.timeDelta = 0
 					anchors.left: parent.left; anchors.top: parent.top
 					anchors.leftMargin: 32
 					anchors.topMargin: (parent.height - Config._.style.hBar.height - height) / 2

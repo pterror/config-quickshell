@@ -18,7 +18,9 @@ Item {
 	required property var findWidget
 	// What key presses go to while no widget is selected.
 	required property Item idleFocus
-	readonly property alias menuOpen: menu.visible
+	readonly property bool menuOpen: menu.visible || !!widgetMenu
+	// What a menu that a widget opened itself covers, if one is open.
+	property Item widgetMenu: null
 
 	property var selectedIds: []
 	property string editingId: ""
@@ -32,7 +34,7 @@ Item {
 
 	readonly property var editedWidget: editingId ? findWidget(editingId) : null
 	readonly property bool toolbarShown: toolbar.visible
-	readonly property var regions: [toolbar.visible ? toolbar : null, menu.visible ? menu.background : null]
+	readonly property var regions: [toolbar.visible ? toolbar : null, menu.visible ? menu.background : null, widgetMenu]
 
 	// Nothing is selected anymore because the user asked to leave.
 	signal exited()
@@ -228,7 +230,7 @@ Item {
 	function paste() {
 		const content = Clipboard.decode(Quickshell.clipboardText, type => {
 			const definition = Config.widgetDefinition(type)
-			return !!definition?.component && !definition.internal
+			return !!definition && !definition.internal
 		})
 		if (content?.widgets) _addCopies(content.widgets)
 		else if (content?.fields) editedWidget?.pasteParts?.(content.fields)

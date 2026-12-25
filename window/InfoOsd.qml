@@ -154,7 +154,7 @@ Scope {
 
 				Text {
 					Layout.alignment: Qt.AlignHCenter
-					text: Qt.formatDate(Time.time, "dddd, d MMMM yyyy")
+					text: Config.formatDate(Time.time, "dddd, d MMMM yyyy")
 					font.family: Config._.font.family
 					font.pixelSize: window.height * 0.025
 					color: Config._.style.primaryFg

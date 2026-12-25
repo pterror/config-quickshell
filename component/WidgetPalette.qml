@@ -25,7 +25,7 @@ Item {
 		return Object.entries(Config.widgetRegistry)
 			.filter(([type, definition]) => {
 				const terms = (definition.label + " " + (definition.keywords ?? "")).toLowerCase()
-				return !definition.internal && !root.excludedWidgetTypes.includes(type)
+				return !definition.internal && !definition.retired && !root.excludedWidgetTypes.includes(type)
 					&& words.every(word => terms.includes(word))
 			})
 			.sort((a, b) => a[1].label.localeCompare(b[1].label))

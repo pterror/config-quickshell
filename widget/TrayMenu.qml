@@ -28,6 +28,11 @@ StackView {
 			id: submenu
 			required property QsMenuHandle handle
 			property bool isSubmenu: false
+			readonly property real entryWidth: {
+				let width = 200
+				for (let i = 0; i < entries.count; ++i) width = Math.max(width, entries.itemAt(i)?.implicitWidth ?? 0)
+				return Math.min(width, 400)
+			}
 			padding: 4
 			spacing: 2
 
@@ -39,12 +44,15 @@ StackView {
 			}
 
 			Repeater {
+				id: entries
 				model: opener.children
 
 				Item {
 					id: entry
 					required property QsMenuEntry modelData
-					implicitWidth: 200
+					readonly property bool checkable: modelData.buttonType !== QsMenuButtonType.None
+					implicitWidth: label.item?.implicitWidth ?? 0
+					width: submenu.entryWidth
 					implicitHeight: modelData.isSeparator ? 9 : 28
 
 					Loader {
@@ -64,9 +72,11 @@ StackView {
 					}
 
 					Loader {
+						id: label
 						anchors.fill: parent
 						active: !entry.modelData.isSeparator
 						sourceComponent: Rectangle {
+							implicitWidth: row.implicitWidth + 16
 							radius: Config._.style.button.radius
 							color: itemMouse.containsMouse ? Config._.style.primaryHoverBg : "transparent"
 
@@ -89,10 +99,22 @@ StackView {
 							}
 
 							RowLayout {
+								id: row
 								anchors.fill: parent
 								anchors.leftMargin: 8
 								anchors.rightMargin: 8
 								spacing: 8
+
+								Text {
+									visible: entry.checkable
+									Layout.preferredWidth: 16
+									Layout.alignment: Qt.AlignVCenter
+									horizontalAlignment: Text.AlignHCenter
+									text: entry.modelData.checkState === Qt.Unchecked ? ""
+										: entry.modelData.buttonType === QsMenuButtonType.RadioButton ? "●"
+										: entry.modelData.checkState === Qt.PartiallyChecked ? "−" : "✓"
+									color: entry.modelData.enabled ? Config._.style.primaryFg : Config._.style.secondaryFg
+								}
 
 								Image {
 									visible: entry.modelData.icon !== ""
@@ -114,7 +136,7 @@ StackView {
 									visible: entry.modelData.hasChildren
 									text: "›"
 									color: entry.modelData.enabled ? Config._.style.primaryFg : Config._.style.secondaryFg
-									font.pixelSize: 16
+									font.pointSize: 12
 									Layout.alignment: Qt.AlignVCenter
 								}
 							}
@@ -151,11 +173,11 @@ StackView {
 						Text {
 							text: "‹"
 							color: Config._.style.primaryFg
-							font.pixelSize: 16
+							font.pointSize: 12
 							Layout.alignment: Qt.AlignVCenter
 						}
 						Text {
-							text: "Back"
+							text: qsTr("Back")
 							color: Config._.style.primaryFg
 							Layout.alignment: Qt.AlignVCenter
 						}

@@ -3,7 +3,6 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
-import "../widget/dashboard"
 import qs.io
 
 Singleton {
@@ -185,7 +184,6 @@ Singleton {
 	readonly property var widgetRegistry: ({
 		WidgetPaletteWidget: {
 			label: "Widget Manager",
-			component: widgetPaletteWidgetComponent,
 			internal: true,
 			defaultWidth: 380,
 			defaultHeight: 320,
@@ -193,144 +191,106 @@ Singleton {
 		ClockDashboardWidget: {
 			label: "Clock",
 			keywords: "time world timezone",
-			component: clockDashboardWidgetComponent,
 			defaultWidth: 220,
 			defaultHeight: 120,
 		},
 		CalendarWidget: {
 			label: "Calendar",
-			component: calendarWidgetComponent,
 			defaultWidth: 260,
 			defaultHeight: 260,
 		},
 		EventsWidget: {
 			label: "Events",
-			component: eventsWidgetComponent,
 			defaultWidth: 280,
 			defaultHeight: 280,
 		},
 		NotificationsWidget: {
 			label: "Notifications",
 			keywords: "notification history center do not disturb",
-			component: notificationsWidgetComponent,
 			defaultWidth: 320,
 			defaultHeight: 360,
 		},
 		NotesWidget: {
 			label: "Notes",
-			component: notesWidgetComponent,
 			defaultWidth: 260,
 			defaultHeight: 260,
 		},
 		LauncherWidget: {
 			label: "Launcher",
-			component: launcherWidgetComponent,
 			defaultWidth: 280,
 			defaultHeight: 320,
 		},
 		CalculatorWidget: {
 			label: "Calculator",
-			component: calculatorWidgetComponent,
 			defaultWidth: 260,
 			defaultHeight: 360,
 		},
 		StopwatchWidget: {
 			label: "Stopwatch",
-			component: stopwatchWidgetComponent,
 			defaultWidth: 240,
 			defaultHeight: 220,
 		},
 		TimerWidget: {
 			label: "Timer",
-			component: timerWidgetComponent,
 			defaultWidth: 240,
 			defaultHeight: 180,
-		},
-		WorkspaceSwitcherWidget: {
-			label: "Workspace switcher",
-			keywords: "workspace desktop switch",
-			component: workspaceSwitcherComponent,
-			defaultWidth: 280,
-			defaultHeight: 160,
 		},
 		TrayWidget: {
 			label: "System tray",
 			keywords: "tray status icons notification indicator",
-			component: trayWidgetComponent,
 			defaultWidth: 224,
 			defaultHeight: 52,
 		},
 		ActiveWindowWidget: {
 			label: "Active window title",
 			keywords: "focused window title app",
-			component: activeWindowComponent,
 			defaultWidth: 260,
 			defaultHeight: 48,
 		},
 		WindowPreviewWidget: {
 			label: "Window preview",
 			keywords: "window preview live screencopy capture",
-			component: windowPreviewComponent,
 			defaultWidth: 300,
 			defaultHeight: 210,
 		},
 		WorkspacePreviewWidget: {
-			label: "Workspace preview",
-			keywords: "workspace overview preview live screencopy capture",
-			component: workspacePreviewComponent,
+			label: "Workspaces",
+			keywords: "workspace desktop switch switcher overview preview live screencopy capture",
 			defaultWidth: 320,
 			defaultHeight: 220,
+		},
+		// The same widget, as it was saved before the two became one.
+		WorkspaceSwitcherWidget: {
+			label: "Workspaces",
+			retired: true,
+			defaultWidth: 280,
+			defaultHeight: 160,
 		},
 		MediaWidget: {
 			label: "Media controls",
 			keywords: "music player playback",
-			component: mediaWidgetComponent,
 			defaultWidth: 256,
 			defaultHeight: 126,
 		},
 		AudioWidget: {
 			label: "Volume controls",
 			keywords: "audio sound microphone speaker mute",
-			component: audioWidgetComponent,
 			defaultWidth: 248,
 			defaultHeight: 144,
 		},
 		SystemMonitorWidget: {
 			label: "System monitor",
 			keywords: "cpu ram memory usage performance",
-			component: systemMonitorWidgetComponent,
 			defaultWidth: 224,
 			defaultHeight: 138,
 		},
 		ControlWidget: {
 			label: "Control",
 			keywords: "crank game slider button toy wallpaper volume close window",
-			component: controlWidgetComponent,
 			defaultWidth: 160,
 			defaultHeight: 160,
 		},
 	})
-
-	Component { id: clockDashboardWidgetComponent; ClockDashboardWidget {} }
-	Component { id: widgetPaletteWidgetComponent; WidgetPaletteWidget {} }
-	Component { id: calendarWidgetComponent; CalendarWidget {} }
-	Component { id: eventsWidgetComponent; EventsWidget {} }
-	Component { id: notificationsWidgetComponent; NotificationsWidget {} }
-	Component { id: notesWidgetComponent; NotesWidget {} }
-	Component { id: launcherWidgetComponent; LauncherWidget {} }
-	Component { id: calculatorWidgetComponent; CalculatorWidget {} }
-	Component { id: stopwatchWidgetComponent; StopwatchWidget {} }
-	Component { id: timerWidgetComponent; TimerWidget {} }
-
-	Component { id: workspaceSwitcherComponent; WorkspaceSwitcherWidget {} }
-	Component { id: trayWidgetComponent; TrayWidget {} }
-	Component { id: activeWindowComponent; ActiveWindowWidget {} }
-	Component { id: windowPreviewComponent; WindowPreviewWidget {} }
-	Component { id: workspacePreviewComponent; WorkspacePreviewWidget {} }
-	Component { id: mediaWidgetComponent; MediaWidget {} }
-	Component { id: audioWidgetComponent; AudioWidget {} }
-	Component { id: systemMonitorWidgetComponent; SystemMonitorWidget {} }
-	Component { id: controlWidgetComponent; ControlWidget {} }
 
 	property QtObject screens: QtObject {
 		property ShellScreen primary: getScreen(root.screens.primary) ?? Quickshell.screens[0]
@@ -357,16 +317,18 @@ Singleton {
 		return /^special:/i.test(name);
 	}
 
+	readonly property var dateLocale: root.dateLocale ? Qt.locale(root.dateLocale) : Qt.locale()
+
 	function formatDateTime(date: date, format = Locale.LongFormat): string {
-		return date.toLocaleString(root.dateLocale, format)
+		return date.toLocaleString(dateLocale, format)
 	}
 
 	function formatDate(date: date, format = Locale.LongFormat): string {
-		return date.toLocaleDateString(root.dateLocale, format)
+		return date.toLocaleDateString(dateLocale, format)
 	}
 
 	function formatTime(date: date, format = Locale.LongFormat): string {
-		return date.toLocaleTimeString(root.dateLocale, format)
+		return date.toLocaleTimeString(dateLocale, format)
 	}
 
 	function withBgOpacity(color: string): string {
@@ -476,13 +438,14 @@ Singleton {
 		property real backgroundOpacity: 0.55
 		property bool moreTransparency: false
 		property bool reducedMotion: false
+		// Whether preview widgets are live if their own settings don't say.
 		property bool liveWindowPreviews: false
 		property bool liveWorkspacePreviews: true
 		property int workspaceCount: 9
 		property url baseUrl: ""
 		property int frameRate: 60
-		property var locale: undefined
-		property var dateLocale: root.locale
+		// The locale that dates and times are written in, such as "en_GB", or "" for the system's.
+		property string dateLocale: ""
 		property string terminal: Quickshell.env("TERMINAL") || "ghostty"
 		property string shell: Quickshell.env("SHELL") ?? "bash"
 

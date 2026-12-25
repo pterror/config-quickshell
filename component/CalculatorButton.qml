@@ -29,7 +29,7 @@ Rectangle {
 	WidgetText {
 		id: label
 		anchors.centerIn: parent
-		defaultColor: root.emphasize ? Config._.style.panel.bg : Config._.style.button.fg
+		defaultColor: root.emphasize ? Qt.alpha(Config._.style.panel.bg, 1) : Config._.style.button.fg
 		defaultSize: (widget?.configuredTextSize() ?? Config._.style.widget.fontSize) + 1
 	}
 
