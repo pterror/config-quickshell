@@ -7,7 +7,7 @@ DeferredPackageSearch {
 	queryPrefixes: ["pkg", "slackpkg"]
 	manager: "Slackware"
 	executables: ["cat"]
-	indexFile: Config.launcher.slackpkgIndex ?? "/var/lib/slackpkg/CHECKSUMS.md5"
+	indexFile: Config.launcher.slackpkgIndex
 
 	function searchArguments(query: string): list<string> {
 		return ["--", indexFile];

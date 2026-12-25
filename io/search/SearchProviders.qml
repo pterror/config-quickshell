@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
+import qs
 
 Singleton {
 	id: root
@@ -43,6 +44,10 @@ Singleton {
 			keys.add(provider.settingKey)
 			next[name] = provider
 		}
+
+		const defaults = {}
+		for (const provider of Object.values(next)) defaults[provider.settingKey] = provider.enabledByDefault
+		Config.addLauncherDefaults(defaults)
 
 		const previous = instances
 		instances = next

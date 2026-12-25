@@ -1,71 +1,88 @@
-import QtQuick as Q
-import QtQuick.Controls
+import QtQuick
+import QtQuick.Controls as QQC
 import qs
 
-Q.SpinBox {
+// Edits `number`, which may have decimals. The base type's `value` counts steps of the last decimal.
+QQC.SpinBox {
 	id: root
-	// FIXME: broken because of `Component` with `source` in `SettingsDynamicItem.qml`
-	anchors.margins: Config._.style.hBar.margins
+
+	property var theme: Config._.style
+	property real number: 0
+	property real minimum: 0
+	property real maximum: 999
+	property real step: 1
+	property int decimals: 0
+	readonly property int factor: Math.pow(10, decimals)
+	signal numberModified(real number)
+
+	implicitWidth: 92
+	implicitHeight: 36
+	leftPadding: theme.widget.margins
+	rightPadding: up.indicator.width + theme.widget.margins
 	editable: true
-	width: 80
-	to: 999
+	hoverEnabled: true
+	opacity: enabled ? 1 : 0.5
 	font.family: Config._.font.family
-	font.pointSize: Config._.style.widget.fontSize
+	font.pointSize: theme.widget.fontSize
+
+	from: Math.round(minimum * factor)
+	to: Math.round(maximum * factor)
+	stepSize: Math.max(1, Math.round(step * factor))
+	value: Math.round(number * factor)
+	textFromValue: value => String(value / factor)
+	valueFromText: text => Math.round(Number(text) * factor)
+	validator: RegularExpressionValidator {
+		regularExpression: root.decimals ? /-?\d*\.?\d*/ : /-?\d*/
+	}
+	onValueModified: numberModified(value / factor)
+
 	contentItem: TextInput {
-		color: Config._.style.widget.fg
+		Accessible.name: root.Accessible.name
+		text: root.displayText
+		color: root.theme.widget.fg
+		selectionColor: root.theme.textSelection.bg
+		selectedTextColor: root.theme.widget.fg
 		font: root.font
 		horizontalAlignment: Qt.AlignHCenter
+		verticalAlignment: Qt.AlignVCenter
 		readOnly: !root.editable
 		validator: root.validator
 		inputMethodHints: Qt.ImhFormattedNumbersOnly
-		text: root.value
+		selectByMouse: true
+		clip: true
 	}
-	up.indicator: Rectangle {
-		anchors.right: parent.right
-		anchors.top: parent.top
-		height: parent.height / 2
-		width: parent.height
-		color: root.up.pressed ? Config._.style.widget.bg : "transparent"
-		radius: Config._.style.barItem.radius
+
+	component Arrow: Item {
+		id: arrow
+		property bool pressed: false
+		property bool hovered: false
+		property alias text: label.text
+		x: root.width - width
+		implicitWidth: 22
+		height: root.height / 2
+
+		Rectangle {
+			anchors.fill: parent
+			anchors.margins: 2
+			radius: root.theme.widget.radius / 2
+			color: arrow.pressed || arrow.hovered ? root.theme.widget.hoverBg : "transparent"
+		}
+
 		Text {
-			text: "▴"
-			color: Config._.style.widget.fg
-			anchors.fill: parent
-			fontSizeMode: Text.Fit
-			horizontalAlignment: Text.AlignHCenter
-			verticalAlignment: Text.AlignVCenter
+			id: label
+			anchors.centerIn: parent
+			color: root.theme.widget.fg
+			font.pointSize: root.theme.widget.fontSize * 0.7
 		}
-		MouseArea { // for cursor only
-			enabled: false
-			anchors.fill: parent
-			cursorShape: Qt.PointingHandCursor
-		}
-		Behavior on color { PropertyAnimation { duration: 100 } }
 	}
-	down.indicator: Rectangle {
-		anchors.right: parent.right
-		anchors.bottom: parent.bottom
-		height: parent.height / 2
-		width: parent.height
-		color: root.down.pressed ? Config._.style.widget.bg : "transparent"
-		radius: Config._.style.barItem.radius
-		Text {
-			text: "▾"
-			color: Config._.style.widget.fg
-			anchors.fill: parent
-			fontSizeMode: Text.Fit
-			horizontalAlignment: Text.AlignHCenter
-			verticalAlignment: Text.AlignVCenter
-		}
-		MouseArea { // for cursor only
-			enabled: false
-			anchors.fill: parent
-			cursorShape: Qt.PointingHandCursor
-		}
-		Behavior on color { PropertyAnimation { duration: 100 } }
-	}
+
+	up.indicator: Arrow { text: "▴"; pressed: root.up.pressed; hovered: root.up.hovered }
+	down.indicator: Arrow { text: "▾"; y: root.height / 2; pressed: root.down.pressed; hovered: root.down.hovered }
+
 	background: Rectangle {
-		color: Config._.style.widget.bg
-		radius: Config._.style.barItem.radius
+		radius: root.theme.widget.radius
+		color: root.theme.primaryBg
+		border.width: root.theme.widget.border
+		border.color: root.activeFocus || root.hovered ? root.theme.glass.borderHover : root.theme.widget.outline
 	}
 }

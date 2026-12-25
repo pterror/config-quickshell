@@ -23,6 +23,7 @@ ShellRoot {
 	WorkspacesOverview { extraGrabWindows: [statBar, mediaBar] }
 	SystemdWLogout {}
 	InfoOsd {}
+	SettingsWindow {}
 	WidgetOverlay {
 		id: widgetOverlay
 		extraGrabWindows: [statBar, mediaBar]

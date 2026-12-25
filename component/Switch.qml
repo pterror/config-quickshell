@@ -5,7 +5,7 @@ import qs
 QQC.Switch {
 	id: root
 
-	readonly property var theme: Config._.style
+	property var theme: Config._.style
 
 	implicitWidth: 42
 	implicitHeight: 24
