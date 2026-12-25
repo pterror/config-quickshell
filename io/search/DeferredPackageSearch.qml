@@ -29,15 +29,20 @@ LauncherSearchProvider {
 		onExited: exitCode => root.executablePath = exitCode === 0 ? probeOutput.text.trim() : ""
 	}
 
-	Component.onCompleted: probe.exec([
-		"sh", "-c", `
-			if [ -n "$1" ] && { [ ! -f "$1" ] || [ ! -r "$1" ]; }; then exit 1; fi
-			shift
-			for candidate do command -v "$candidate" && exit 0; done
-			exit 1
-		`,
-		"sh", indexFile, ...executables,
-	]);
+	Component.onCompleted: detect()
+	onIndexFileChanged: detect()
+
+	function detect() {
+		probe.exec([
+			"sh", "-c", `
+				if [ -n "$1" ] && { [ ! -f "$1" ] || [ ! -r "$1" ]; }; then exit 1; fi
+				shift
+				for candidate do command -v "$candidate" && exit 0; done
+				exit 1
+			`,
+			"sh", indexFile, ...executables,
+		]);
+	}
 
 	property Timer timeout: Timer {
 		interval: 60000

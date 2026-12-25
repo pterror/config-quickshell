@@ -5,7 +5,7 @@ LauncherSearchProvider {
 	required property string engine
 	required property string enginePrefix
 	required property string searchUrl
-	queryPrefixes: (Config.launcher.webSearchEngine ?? "ddg") === enginePrefix ? ["web", enginePrefix] : [enginePrefix]
+	queryPrefixes: Config.launcher.webSearchEngine === enginePrefix ? ["web", enginePrefix] : [enginePrefix]
 	scopedOnly: true
 
 	function search(query: string): list<var> {

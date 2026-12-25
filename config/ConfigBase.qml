@@ -26,7 +26,12 @@ Singleton {
 	// Applies and saves a setting. Returns false if it's invalid or couldn't be saved.
 	function set(path: string, value: var): bool { return store.set({ [path]: value }) }
 	// Returns a setting, or every setting in a group such as "style.glass", to its default.
-	function reset(path: string): bool { return store.reset(path) }
+	function reset(path: string): bool { return store.reset([path]) }
+	// The same for several settings at once, as { path: value } and as a list of paths.
+	function setAll(values: var): bool { return store.set(values) }
+	function resetAll(paths: var): bool { return store.reset(paths) }
+	// Applies a value that is still changing without saving it. Follow it with set() or reset().
+	function preview(path: string, value: var): bool { return store.preview({ [path]: value }) }
 	// Whether the user chose this setting, even if it equals its default, or any setting in a group.
 	function isChosen(path: string): bool { return store.isChosen(path) }
 
@@ -35,6 +40,9 @@ Singleton {
 		for (const key of Object.keys(changes)) values["launcher." + key] = changes[key]
 		store.set(values)
 	}
+
+	// Search providers declare their own switches, so their defaults arrive when they load.
+	function addLauncherDefaults(values: var) { store.addDefaults("launcher", values) }
 
 	// Every change the shell makes to widget instances goes through here.
 	function _setWidgetInstances(instances: var) {
@@ -513,6 +521,8 @@ Singleton {
 			weather: true,
 			defaultCity: "",
 			stockApiKey: "",
+			webSearchEngine: "ddg",
+			slackpkgIndex: "/var/lib/slackpkg/CHECKSUMS.md5",
 		})
 
 		property QtObject widgets: QtObject {

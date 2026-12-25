@@ -27,6 +27,8 @@ Scope {
 	// path -> { target, name, kind, defaults, override, json }
 	property var _entries: ({})
 	property bool _saveFailed: false
+	// Values shown by preview() and not saved yet, by path.
+	property var _previewed: ({})
 
 	function get(path: string): var {
 		return path.split(".").reduce((value, key) => value?.[key], settings)
@@ -40,31 +42,78 @@ Scope {
 
 	// Takes { path: value }. Returns whether the values were applied and saved.
 	function set(values: var): bool {
+		const next = _checked(values)
+		if (!next) return false
+		const paths = Object.keys(next)
+		_endPreview(paths)
+		return _change(chosen => {
+			for (const path of paths) _assign(chosen, path, next[path])
+		})
+	}
+
+	// Applies { path: value } without saving, for a value that is still changing, as while a slider
+	// is dragged. End it with set() or reset(). Returns whether the values are valid.
+	function preview(values: var): bool {
+		const next = _checked(values)
+		if (!next) return false
+		_previewed = Object.assign({}, _previewed, next)
+		_apply(_withPreview(_chosen))
+		return true
+	}
+
+	// Resets settings, or every setting in a group. Returns whether the change was applied and saved.
+	function reset(paths: var): bool {
+		const found = []
+		for (const path of paths) {
+			const matches = _pathsAt(path)
+			if (!matches.length) {
+				console.warn(`${path} isn't a setting`)
+				return false
+			}
+			found.push(...matches)
+		}
+		_endPreview(found)
+		return _change(chosen => {
+			for (const path of found) _remove(chosen, path)
+		})
+	}
+
+	// Adds keys to the default of a setting that holds an object, for defaults that belong to
+	// parts of the shell loaded later.
+	function addDefaults(path: string, values: var) {
+		const entry = _entries[path]
+		entry.defaults = Object.assign({}, entry.defaults, values)
+		if (entry.override) entry.override.value = Object.assign({}, entry.defaults, _lookup(_chosen, path))
+		else entry.target[entry.name] = entry.defaults
+	}
+
+	// Returns the values as they are stored, or null if one of them isn't valid.
+	function _checked(values: var): var {
 		const next = {}
 		for (const path of Object.keys(values)) {
 			const kind = _kindAt(path)
 			const value = _plain(values[path])
 			if (!kind || !_accepts(kind, value)) {
 				console.warn(kind ? `${path} needs a ${kind}` : `${path} isn't a setting`)
-				return false
+				return null
 			}
 			next[path] = value
 		}
-		return _change(chosen => {
-			for (const path of Object.keys(next)) _assign(chosen, path, next[path])
-		})
+		return next
 	}
 
-	// Resets a setting or every setting in a group. Returns whether the change was applied and saved.
-	function reset(path: string): bool {
-		const paths = _pathsAt(path)
-		if (!paths.length) {
-			console.warn(`${path} isn't a setting`)
-			return false
-		}
-		return _change(chosen => {
-			for (const path of paths) _remove(chosen, path)
-		})
+	function _withPreview(values: var): var {
+		const paths = Object.keys(_previewed)
+		if (!paths.length) return values
+		const next = JSON.parse(JSON.stringify(values))
+		for (const path of paths) _assign(next, path, _previewed[path])
+		return next
+	}
+
+	function _endPreview(paths: var) {
+		const next = Object.assign({}, _previewed)
+		for (const path of paths) delete next[path]
+		_previewed = next
 	}
 
 	function _change(edit: var): bool {
@@ -90,13 +139,13 @@ Scope {
 		fileError = error
 		if (values) {
 			settle.stop()
-			_apply(values)
+			_apply(_withPreview(values))
 		} else if (!settled) {
 			settle.restart()
 		} else if (error) {
 			console.warn(`Keeping the current settings, can't read ${path}: ${error}`)
 		} else {
-			_apply({})
+			_apply(_withPreview({}))
 		}
 	}
 
@@ -134,6 +183,8 @@ Scope {
 				entry.override.when = false
 				entry.override.destroy()
 				entry.override = null
+				// The Binding brings back the default it replaced, which addDefaults() may have extended.
+				if (entry.kind === "object") entry.target[entry.name] = entry.defaults
 				continue
 			}
 			if (entry.kind === "object") value = Object.assign({}, entry.defaults, value)
