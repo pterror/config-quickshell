@@ -220,6 +220,41 @@ Singleton {
 			defaultWidth: 240,
 			defaultHeight: 180,
 		},
+		WorkspaceSwitcherWidget: {
+			label: "Workspace switcher",
+			keywords: "workspace desktop switch",
+			component: workspaceSwitcherComponent,
+			defaultWidth: 280,
+			defaultHeight: 160,
+		},
+		TrayWidget: {
+			label: "System tray",
+			keywords: "tray status icons notification indicator",
+			component: trayWidgetComponent,
+			defaultWidth: 224,
+			defaultHeight: 52,
+		},
+		ActiveWindowWidget: {
+			label: "Active window title",
+			keywords: "focused window title app",
+			component: activeWindowComponent,
+			defaultWidth: 260,
+			defaultHeight: 48,
+		},
+		WindowPreviewWidget: {
+			label: "Window preview",
+			keywords: "window preview live screencopy capture",
+			component: windowPreviewComponent,
+			defaultWidth: 300,
+			defaultHeight: 210,
+		},
+		WorkspacePreviewWidget: {
+			label: "Workspace preview",
+			keywords: "workspace overview preview live screencopy capture",
+			component: workspacePreviewComponent,
+			defaultWidth: 320,
+			defaultHeight: 220,
+		},
 		MediaWidget: {
 			label: "Media controls",
 			keywords: "music player playback",
@@ -253,6 +288,11 @@ Singleton {
 	Component { id: stopwatchWidgetComponent; StopwatchWidget {} }
 	Component { id: timerWidgetComponent; TimerWidget {} }
 
+	Component { id: workspaceSwitcherComponent; WorkspaceSwitcherWidget {} }
+	Component { id: trayWidgetComponent; TrayWidget {} }
+	Component { id: activeWindowComponent; ActiveWindowWidget {} }
+	Component { id: windowPreviewComponent; WindowPreviewWidget {} }
+	Component { id: workspacePreviewComponent; WorkspacePreviewWidget {} }
 	Component { id: mediaWidgetComponent; MediaWidget {} }
 	Component { id: audioWidgetComponent; AudioWidget {} }
 	Component { id: systemMonitorWidgetComponent; SystemMonitorWidget {} }
@@ -383,7 +423,7 @@ Singleton {
 			property bool moreTransparency: false
 			property bool reducedMotion: false
 			property bool liveWindowPreviews: false
-			property bool liveWorkspacePreviews: liveWindowPreviews
+			property bool liveWorkspacePreviews: true
 			property int workspaceCount: 9
 			property url baseUrl: ""
 			property int frameRate: 60

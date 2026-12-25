@@ -8,6 +8,8 @@ import qs.component
 RowLayout {
 	id: root
 	Layout.fillHeight: true
+	property int iconSize: Config._.style.trayStatus.iconSize
+	property bool fitMenuInWindow: false
 	property QsWindow anchorWindow: null
 	property Item anchorItem: null
 	property list<var> extraGrabWindows: []
@@ -19,7 +21,7 @@ RowLayout {
 			id: icon
 			required property var modelData
 			source: modelData.icon
-			size: Config._.style.trayStatus.iconSize
+			size: root.iconSize
 			mouseArea.acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
 			function toggleMenu() {
@@ -45,8 +47,11 @@ RowLayout {
 				PopupWindow {
 					id: menuPopup
 					anchor.window: root.anchorWindow
-					anchor.rect.x: icon.mapToItem(root.anchorItem, icon.width / 2, 0).x - menuPopup.implicitWidth / 2
-					anchor.rect.y: icon.mapToItem(root.anchorItem, 0, icon.height).y + Config._.style.popup.gap
+					readonly property point origin: icon.mapToItem(root.anchorItem, 0, 0)
+					anchor.rect.x: Math.max(0, Math.min((root.anchorWindow?.width ?? 0) - implicitWidth,
+						origin.x + (icon.width - implicitWidth) / 2))
+					anchor.rect.y: !root.fitMenuInWindow || origin.y + icon.height + Config._.style.popup.gap + implicitHeight <= (root.anchorWindow?.height ?? 0)
+						? origin.y + icon.height + Config._.style.popup.gap : origin.y - implicitHeight - Config._.style.popup.gap
 					extraGrabWindows: root.extraGrabWindows
 					visible: true
 					onDismissed: Qt.callLater(() => menuLoader.active = false)
