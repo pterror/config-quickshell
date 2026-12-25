@@ -25,41 +25,18 @@ StackedInwardsRadialVisualizerBars {
 			t = (t + frameDelta) % curveLength
 			const frac = t % 1
 			cpuViz.opacity = opacityCurve[Math.floor(t)] * frac + opacityCurve[Math.ceil(t) % curveLength] * (1 - frac)
-			return (x + 360 + (curve[Math.floor(t)] * frac + curve[Math.ceil(t) % curveLength] * (1 - frac)) - speedFromCpuUsage * frameDelta) % 360
+			return (x + 360 + (curve[Math.floor(t)] * frac + curve[Math.ceil(t) % curveLength] * (1 - frac) - speedFromCpuUsage) * frameDelta) % 360
 		}
 	}
 
-	MouseArea {
-		id: cpuVizMouseArea
+	TurnArea {
 		x: cpuViz.width / 2 - cpuViz.outerRadius
 		y: cpuViz.height / 2 - cpuViz.outerRadius
 		width: cpuViz.outerRadius * 2
 		height: cpuViz.outerRadius * 2
-		property real startAngle: 0
-		property real prevAngle: 0
-		property real endAngle: 0
-		onPressed: { updateAngle(true); cpuVizAnim.velocity = 0 }
-		onReleased: {
-			if (endAngle - startAngle > 180) startAngle += 360
-			else if (startAngle - endAngle > 180) startAngle -= 360
-			cpuVizAnim.impulse(endAngle - startAngle)
-		}
-		onPositionChanged: updateAngle()
-
-		FrameAnimation { running: true; onTriggered: cpuVizMouseArea.startAngle = cpuVizMouseArea.endAngle }
-
-		function updateAngle(initial) {
-			const x = mouseX - cpuViz.outerRadius
-			const y = mouseY - cpuViz.outerRadius
-			endAngle = Math.atan2(-y, x) * 180 / Math.PI - 90
-			if (initial) {
-				startAngle = endAngle
-				prevAngle = endAngle
-			} else {
-				cpuVizAnim.value += endAngle - prevAngle
-				prevAngle = endAngle
-			}
-		}
+		onPressed: cpuVizAnim.velocity = 0
+		onTurned: degrees => cpuVizAnim.value -= degrees
+		onFlicked: speed => cpuVizAnim.impulse(-speed)
 
 		WheelHandler {
 			acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad

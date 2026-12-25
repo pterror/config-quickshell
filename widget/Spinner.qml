@@ -14,7 +14,10 @@ Rectangle {
 	property real angle: animation.value
 	property real oldAngle: 0
 	property real degreesPerTick: 360 / ticks
-	property var animation: MomentumAnimation { processValue: x => (x + 360) % 360 }
+	property var animation: MomentumAnimation {
+		running: velocity !== 0 || newVelocity !== 0
+		processValue: x => (x % 360 + 360) % 360
+	}
 	implicitWidth: radius * 2
 	implicitHeight: radius * 2
 	color: "transparent"
@@ -73,28 +76,11 @@ Rectangle {
 
 	SoundEffect { id: click; source: "../sound/click.wav" }
 
-	MouseArea {
-		id: mouseArea
+	TurnArea {
 		anchors.fill: parent
-		property real startAngle: 0
-		property real endAngle: 0
-		onPressed: { updateAngle(true); animation.velocity = 0 }
-		onReleased: {
-			if (endAngle - startAngle > 180) startAngle += 360
-			else if (startAngle - endAngle > 180) startAngle -= 360
-			animation.impulse(endAngle - startAngle)
-		}
-		onPositionChanged: updateAngle()
-
-		FrameAnimation { running: true; onTriggered: mouseArea.startAngle = mouseArea.endAngle }
-
-		function updateAngle(initial) {
-			const x = mouseX - radius
-			const y = mouseY - radius
-			endAngle = Math.atan2(-y, x) * 180 / Math.PI - 90
-			endAngle = (endAngle + 360) % 360
-			if (initial) startAngle = endAngle
-			animation.value = endAngle
-		}
+		// The spinner's angle grows counterclockwise from the top.
+		onAngleChanged: if (!isNaN(angle)) animation.value = (630 - angle) % 360
+		onPressed: animation.velocity = 0
+		onFlicked: speed => animation.impulse(-speed)
 	}
 }

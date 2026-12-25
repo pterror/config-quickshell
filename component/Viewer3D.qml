@@ -199,17 +199,18 @@ View3D {
 			const panDistance = Math.hypot(root.panOffsetRight, root.panOffsetUp)
 			const springing = root.panSpringPull > 0 && panDistance > root.panSpringRadius
 			if (!orbiting && !panning && !springing) return
+			const frames = frameTime * yawMomentum.frameRate
 
 			if (orbiting) {
-				root.yaw = (root.yaw + yawMomentum.velocity) % 360
-				root.pitch = Math.max(root.minPitch, Math.min(root.maxPitch, root.pitch + pitchMomentum.velocity))
+				root.yaw = (root.yaw + yawMomentum.velocity * frames) % 360
+				root.pitch = Math.max(root.minPitch, Math.min(root.maxPitch, root.pitch + pitchMomentum.velocity * frames))
 			}
 
 			if (panning) {
 				const yawRad = root.yaw * Math.PI / 180
 				const right = Qt.vector3d(Math.cos(yawRad), 0, -Math.sin(yawRad))
 				const up = Qt.vector3d(0, 1, 0)
-				const scale = root.panWorldPerPixel
+				const scale = root.panWorldPerPixel * frames
 				const dRight = panRightMomentum.velocity * scale
 				const dUp = panUpMomentum.velocity * scale
 				root.panOffsetRight += dRight

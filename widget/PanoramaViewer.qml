@@ -75,11 +75,11 @@ Rectangle {
 				if (moving && (momentumAnimationX.velocity !== 0 || momentumAnimationY.velocity !== 0)) {
 					const rev = 2 * Math.PI
 					const verticalClamp = Math.PI / 2
-					shader.iYaw = ((shader.iYaw + momentumAnimationX.velocity / Config._.frameRate) % rev + rev) % rev
-					shader.iPitch = Math.max(-verticalClamp, Math.min(verticalClamp, shader.iPitch + momentumAnimationY.velocity / Config._.frameRate))
+					shader.iYaw = ((shader.iYaw + momentumAnimationX.velocity * frameTime) % rev + rev) % rev
+					shader.iPitch = Math.max(-verticalClamp, Math.min(verticalClamp, shader.iPitch + momentumAnimationY.velocity * frameTime))
 				} else if (playing) {
 					const rev = 2 * Math.PI
-					const dx = root.yawVelocity / Config._.frameRate
+					const dx = root.yawVelocity * frameTime
 					shader.iYaw = ((shader.iYaw + dx) % rev + rev) % rev
 				}
 			}

@@ -259,7 +259,7 @@ ShellRoot {
 								t = (t + frameDelta) % curveLength
 								const frac = t % 1
 								cpuBars.opacity = opacityCurve[Math.floor(t)] * frac + opacityCurve[Math.ceil(t) % curveLength] * (1 - frac)
-								return (x + 360 + (curve[Math.floor(t)] * frac + curve[Math.ceil(t) % curveLength] * (1 - frac)) - speedFromCpuUsage * frameDelta) % 360
+								return (x + 360 + (curve[Math.floor(t)] * frac + curve[Math.ceil(t) % curveLength] * (1 - frac) - speedFromCpuUsage) * frameDelta) % 360
 							}
 						}
 						onActiveChanged: if (!active) cpuBars.opacity = 1
@@ -268,37 +268,14 @@ ShellRoot {
 					Loader {
 						id: cpuVizMouseAreaLoader
 						active: !Config._.reducedMotion
-						sourceComponent: MouseArea {
-							id: cpuVizMouseArea
+						sourceComponent: TurnArea {
 							x: cpuBars.width / 2 - cpuBars.outerRadius
 							y: cpuBars.height / 2 - cpuBars.outerRadius
 							width: cpuBars.outerRadius * 2
 							height: cpuBars.outerRadius * 2
-							property real startAngle: 0
-							property real prevAngle: 0
-							property real endAngle: 0
-							onPressed: { updateAngle(true); cpuVizAnimLoader.item.velocity = 0 }
-							onReleased: {
-								if (endAngle - startAngle > 180) startAngle += 360
-								else if (startAngle - endAngle > 180) startAngle -= 360
-								cpuVizAnimLoader.item.impulse(endAngle - startAngle)
-							}
-							onPositionChanged: updateAngle()
-
-							FrameAnimation { running: true; onTriggered: cpuVizMouseArea.startAngle = cpuVizMouseArea.endAngle }
-
-							function updateAngle(initial) {
-								const x = mouseX - cpuBars.outerRadius
-								const y = mouseY - cpuBars.outerRadius
-								endAngle = Math.atan2(-y, x) * 180 / Math.PI - 90
-								if (initial) {
-									startAngle = endAngle
-									prevAngle = endAngle
-								} else {
-									cpuVizAnimLoader.item.value += endAngle - prevAngle
-									prevAngle = endAngle
-								}
-							}
+							onPressed: cpuVizAnimLoader.item.velocity = 0
+							onTurned: degrees => cpuVizAnimLoader.item.value -= degrees
+							onFlicked: speed => cpuVizAnimLoader.item.impulse(-speed)
 
 							WheelHandler {
 								acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
