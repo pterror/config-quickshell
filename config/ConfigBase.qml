@@ -3,7 +3,6 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
-import "../widget/dashboard"
 import qs.io
 
 Singleton {
@@ -185,7 +184,6 @@ Singleton {
 	readonly property var widgetRegistry: ({
 		WidgetPaletteWidget: {
 			label: "Widget Manager",
-			component: widgetPaletteWidgetComponent,
 			internal: true,
 			defaultWidth: 380,
 			defaultHeight: 320,
@@ -193,91 +191,77 @@ Singleton {
 		ClockDashboardWidget: {
 			label: "Clock",
 			keywords: "time world timezone",
-			component: clockDashboardWidgetComponent,
 			defaultWidth: 220,
 			defaultHeight: 120,
 		},
 		CalendarWidget: {
 			label: "Calendar",
-			component: calendarWidgetComponent,
 			defaultWidth: 260,
 			defaultHeight: 260,
 		},
 		EventsWidget: {
 			label: "Events",
-			component: eventsWidgetComponent,
 			defaultWidth: 280,
 			defaultHeight: 280,
 		},
 		NotificationsWidget: {
 			label: "Notifications",
 			keywords: "notification history center do not disturb",
-			component: notificationsWidgetComponent,
 			defaultWidth: 320,
 			defaultHeight: 360,
 		},
 		NotesWidget: {
 			label: "Notes",
-			component: notesWidgetComponent,
 			defaultWidth: 260,
 			defaultHeight: 260,
 		},
 		LauncherWidget: {
 			label: "Launcher",
-			component: launcherWidgetComponent,
 			defaultWidth: 280,
 			defaultHeight: 320,
 		},
 		CalculatorWidget: {
 			label: "Calculator",
-			component: calculatorWidgetComponent,
 			defaultWidth: 260,
 			defaultHeight: 360,
 		},
 		StopwatchWidget: {
 			label: "Stopwatch",
-			component: stopwatchWidgetComponent,
 			defaultWidth: 240,
 			defaultHeight: 220,
 		},
 		TimerWidget: {
 			label: "Timer",
-			component: timerWidgetComponent,
 			defaultWidth: 240,
 			defaultHeight: 180,
 		},
 		TrayWidget: {
 			label: "System tray",
 			keywords: "tray status icons notification indicator",
-			component: trayWidgetComponent,
 			defaultWidth: 224,
 			defaultHeight: 52,
 		},
 		ActiveWindowWidget: {
 			label: "Active window title",
 			keywords: "focused window title app",
-			component: activeWindowComponent,
 			defaultWidth: 260,
 			defaultHeight: 48,
 		},
 		WindowPreviewWidget: {
 			label: "Window preview",
 			keywords: "window preview live screencopy capture",
-			component: windowPreviewComponent,
 			defaultWidth: 300,
 			defaultHeight: 210,
 		},
 		WorkspacePreviewWidget: {
 			label: "Workspaces",
 			keywords: "workspace desktop switch switcher overview preview live screencopy capture",
-			component: workspacesWidgetComponent,
 			defaultWidth: 320,
 			defaultHeight: 220,
 		},
 		// The same widget, as it was saved before the two became one.
 		WorkspaceSwitcherWidget: {
 			label: "Workspaces",
-			component: workspacesWidgetComponent,
 			retired: true,
 			defaultWidth: 280,
 			defaultHeight: 160,
@@ -285,44 +269,22 @@ Singleton {
 		MediaWidget: {
 			label: "Media controls",
 			keywords: "music player playback",
-			component: mediaWidgetComponent,
 			defaultWidth: 256,
 			defaultHeight: 126,
 		},
 		AudioWidget: {
 			label: "Volume controls",
 			keywords: "audio sound microphone speaker mute",
-			component: audioWidgetComponent,
 			defaultWidth: 248,
 			defaultHeight: 144,
 		},
 		SystemMonitorWidget: {
 			label: "System monitor",
 			keywords: "cpu ram memory usage performance",
-			component: systemMonitorWidgetComponent,
 			defaultWidth: 224,
 			defaultHeight: 138,
 		},
 	})
-
-	Component { id: clockDashboardWidgetComponent; ClockDashboardWidget {} }
-	Component { id: widgetPaletteWidgetComponent; WidgetPaletteWidget {} }
-	Component { id: calendarWidgetComponent; CalendarWidget {} }
-	Component { id: eventsWidgetComponent; EventsWidget {} }
-	Component { id: notificationsWidgetComponent; NotificationsWidget {} }
-	Component { id: notesWidgetComponent; NotesWidget {} }
-	Component { id: launcherWidgetComponent; LauncherWidget {} }
-	Component { id: calculatorWidgetComponent; CalculatorWidget {} }
-	Component { id: stopwatchWidgetComponent; StopwatchWidget {} }
-	Component { id: timerWidgetComponent; TimerWidget {} }
-
-	Component { id: workspacesWidgetComponent; WorkspacesWidget {} }
-	Component { id: trayWidgetComponent; TrayWidget {} }
-	Component { id: activeWindowComponent; ActiveWindowWidget {} }
-	Component { id: windowPreviewComponent; WindowPreviewWidget {} }
-	Component { id: mediaWidgetComponent; MediaWidget {} }
-	Component { id: audioWidgetComponent; AudioWidget {} }
-	Component { id: systemMonitorWidgetComponent; SystemMonitorWidget {} }
 
 	property QtObject screens: QtObject {
 		property ShellScreen primary: getScreen(root.screens.primary) ?? Quickshell.screens[0]

@@ -230,7 +230,7 @@ Item {
 	function paste() {
 		const content = Clipboard.decode(Quickshell.clipboardText, type => {
 			const definition = Config.widgetDefinition(type)
-			return !!definition?.component && !definition.internal
+			return !!definition && !definition.internal
 		})
 		if (content?.widgets) _addCopies(content.widgets)
 		else if (content?.fields) editedWidget?.pasteParts?.(content.fields)
