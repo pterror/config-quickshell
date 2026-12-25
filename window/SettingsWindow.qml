@@ -16,6 +16,8 @@ LazyLoader {
 		implicitHeight: 680
 		minimumSize: Qt.size(320, 280)
 		color: view.theme.background
+		// By default this goes by the color the window starts with.
+		surfaceFormat.opaque: false
 
 		function close() { Qt.callLater(() => SettingsControl.open = false) }
 

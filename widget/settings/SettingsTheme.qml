@@ -15,7 +15,8 @@ QtObject {
 	// Whether the chosen colors were replaced.
 	readonly property bool plain: !_isReadable(_chosen)
 	readonly property var style: _finish(plain ? _plainStyle() : _chosen)
-	readonly property color background: style.panel.bg
+	// Of the window. Only the opacity the user chose for it lets anything show through.
+	readonly property color background: Qt.alpha(style.panel.bg, Config._.windows.opacity)
 
 	function _copy(object: QtObject): var {
 		const copy = {}

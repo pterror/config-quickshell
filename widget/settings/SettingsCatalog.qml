@@ -340,6 +340,7 @@ QtObject {
 			{ path: "style.selectionBg", type: "color", label: qsTr("Selected text"), keywords: "background" },
 			{ path: "backgroundOpacity", type: "number", from: 0, to: 1, step: 0.05, decimals: 2, label: qsTr("Strength of the selected text color"),
 				help: qsTr("Only for the default color. One you choose has its own opacity."), keywords: "background transparency" },
+			{ path: "windows.opacity", type: "number", from: 0, to: 1, step: 0.05, decimals: 2, label: qsTr("Background opacity of this window"), keywords: "transparent transparency settings" },
 			{ path: "style.glass.border", type: "color", label: qsTr("Outlines"), keywords: "border" },
 			{ path: "style.glass.borderHover", type: "color", label: qsTr("Outline of the control in use"), keywords: "focus hover border" },
 			{ path: "style.glass.shadowColor", type: "color", label: qsTr("Shadows"), help: qsTr("Also dims the screen behind the launcher.") },

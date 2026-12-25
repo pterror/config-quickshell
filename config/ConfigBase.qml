@@ -539,6 +539,12 @@ Singleton {
 			property var instances: []
 		}
 
+		// The shell's regular windows, such as the settings.
+		property QtObject windows: QtObject {
+			// Of the background only.
+			property real opacity: 1
+		}
+
 		property QtObject notifications: QtObject {
 			// Holds back popups, except critical ones. They still go to the history.
 			property bool doNotDisturb: false
