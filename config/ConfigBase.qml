@@ -810,7 +810,7 @@ Singleton {
 				// Nearly opaque, because popups cover arbitrary windows.
 				property color bg: "#e6101819"
 				// Of the picture sent with one, such as the sender's avatar.
-				property int imageSize: 32
+				property int imageSize: 48
 				property color outline: root.style.panel.outline
 				property color criticalOutline: root.style.accentFg
 			}

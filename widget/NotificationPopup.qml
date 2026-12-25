@@ -103,14 +103,14 @@ Rectangle {
 			spacing: root.theme.panel.margins * 1.5
 
 			NotificationIcon {
-				Layout.alignment: Qt.AlignTop
+				Layout.alignment: Qt.AlignVCenter
 				size: root.theme.notification.imageSize
 				source: NotificationStore.imageOf(root.notification)
 			}
 
 			ColumnLayout {
 				Layout.fillWidth: true
-				Layout.alignment: Qt.AlignTop
+				Layout.alignment: Qt.AlignVCenter
 				spacing: root.theme.widget.margins / 2
 
 				Text {
