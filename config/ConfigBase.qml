@@ -517,6 +517,7 @@ Singleton {
 		}
 
 		property var launcher: ({
+			barButton: true,
 			files: true,
 			fileFolder: "",
 			fileDepth: 12,

@@ -53,7 +53,7 @@ PanelWindow {
 			}
 
 			PanelButton {
-				visible: !Compositor.isHyprland
+				visible: Config._.launcher.barButton
 				text: qsTr("Search")
 				onClicked: Shortcuts.launcherVisible = !Shortcuts.launcherVisible
 			}

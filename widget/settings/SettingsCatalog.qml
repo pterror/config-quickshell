@@ -478,6 +478,9 @@ QtObject {
 	])
 
 	readonly property var _launcher: _section("launcher", qsTr("Launcher"), [
+		{ title: qsTr("Bar"), rows: [
+			{ path: "launcher.barButton", type: "toggle", label: qsTr("Search button in the bar") },
+		] },
 		{ title: qsTr("What to search"), rows: [
 			...SearchProviders.providers.filter(provider => provider.available).map(provider => ({
 				path: "launcher." + provider.settingKey,
