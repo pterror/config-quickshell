@@ -16,7 +16,7 @@ T.Slider {
 	// Changes the value as the user, within `from` and `to`. Assigning `value` instead would remove
 	// the caller's binding, and the control would stop following what it controls.
 	function moveTo(next: real) {
-		if (isNaN(next)) return
+		if (!Number.isFinite(next)) return
 		if (snapMode !== T.Slider.NoSnap && stepSize > 0 && Number.isFinite(from))
 			next = from + Math.round((next - from) / stepSize) * stepSize
 		next = Math.max(Math.min(from, to), Math.min(Math.max(from, to), next))

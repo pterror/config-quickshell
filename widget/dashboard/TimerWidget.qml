@@ -74,9 +74,9 @@ DashboardWidget {
 			visible: !root.running
 			spacing: 1
 
+			// Minutes and seconds past 59 carry over.
 			TimerNumberField {
 				value: root.hours
-				to: 99
 				widget: root
 				widgetPart: "fields"
 				Accessible.name: qsTr("Hours")
@@ -85,7 +85,6 @@ DashboardWidget {
 			WidgetText { widget: root; widgetPart: "fields"; defaultSize: Config._.style.widget.fontSize + 2; text: ":" }
 			TimerNumberField {
 				value: root.minutes
-				to: 59
 				widget: root
 				widgetPart: "fields"
 				Accessible.name: qsTr("Minutes")
@@ -94,7 +93,6 @@ DashboardWidget {
 			WidgetText { widget: root; widgetPart: "fields"; defaultSize: Config._.style.widget.fontSize + 2; text: ":" }
 			TimerNumberField {
 				value: root.seconds
-				to: 59
 				widget: root
 				widgetPart: "fields"
 				Accessible.name: qsTr("Seconds")
