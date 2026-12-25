@@ -262,7 +262,10 @@ Singleton {
 	}
 
 	property QtObject mpris: QtObject {
-		property MprisPlayer currentPlayer: Mpris.players.values[0] ?? null
+		readonly property list<MprisPlayer> players: Mpris.players.values
+		property MprisPlayer selectedPlayer: null
+		readonly property MprisPlayer currentPlayer: players.includes(selectedPlayer) ? selectedPlayer
+			: players.find(player => player.isPlaying) ?? players[0] ?? null
 	}
 
 	property QtObject wallpapers: QtObject {
