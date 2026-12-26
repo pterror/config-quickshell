@@ -1,26 +1,44 @@
 #!/bin/sh
 set -eu
 
+usage() {
+    printf 'Usage: %s [--check | --restart] [--desktop | --window] [Quickshell arguments]\n\n' "$0"
+    printf '%s\n' \
+        'Starts the shell. If something it needs is missing, it says what and offers to install it.' \
+        '' \
+        '  --check    Show everything the shell uses and whether it is there, without starting.' \
+        '  --restart  Kill the shell that runs from this checkout, then start it. This also works' \
+        '             while the screen is locked: it stays locked and you can type the password.' \
+        '  --desktop  Always use desktop panels.' \
+        '  --window   Always use a regular window.'
+}
+
 mode=auto
-case ${1:-} in
-    --desktop) mode=desktop; shift ;;
-    --window) mode=window; shift ;;
-    --help)
-        printf 'Usage: %s [--desktop | --window] [Quickshell arguments]\n' "$0"
-        exit 0
-        ;;
-esac
+action=start
+while [ $# -gt 0 ]; do
+    case $1 in
+        --desktop) mode=desktop ;;
+        --window) mode=window ;;
+        --check) action=check ;;
+        --restart) action=restart ;;
+        --help) usage; exit 0 ;;
+        *) break ;;
+    esac
+    shift
+done
 requested_mode=$mode
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-if command -v qs >/dev/null 2>&1; then
-    qs_bin=qs
-elif command -v quickshell >/dev/null 2>&1; then
-    qs_bin=quickshell
-else
-    printf '%s\n' 'Install Quickshell 0.3.2 or newer and make qs or quickshell available on PATH.' >&2
-    exit 1
-fi
+. "$root/scripts/setup.sh"
+
+case $action in
+    check) full_check; exit ;;
+    start) require_quickshell ;;
+    # Someone may be locked out until this is done, so it doesn't check anything.
+    restart)
+        find_quickshell || { printf '%s\n' 'There is no qs or quickshell on PATH.' >&2; exit 1; }
+        kill_running ;;
+esac
 
 if [ ! -e "$root/Config.qml" ]; then
     (set -C; cat "$root/Config.qml.example" > "$root/Config.qml")
@@ -52,6 +70,8 @@ if [ "$mode" = auto ]; then
     esac
 fi
 
+[ "$action" = restart ] || check_parts
+
 if [ "$mode" = desktop ]; then
     if [ "$requested_mode" = desktop ]; then
         exec "$qs_bin" --path "$root/shell.qml" "$@"
@@ -60,7 +80,8 @@ if [ "$mode" = desktop ]; then
     "$qs_bin" --path "$root/shell.qml" "$@" && exit 0
     status=$?
     case $status in
-        130|143) exit "$status" ;;
+        # Stopped on purpose, by Ctrl+C or a signal. --restart uses 137.
+        130|137|143) exit "$status" ;;
     esac
     printf '%s\n' 'The desktop preset failed. Opening Quickshell in a regular window.' >&2
 fi

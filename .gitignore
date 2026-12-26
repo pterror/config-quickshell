@@ -10,3 +10,5 @@
 /data/events.json
 /data/timers.json
 /data/notifications.json
+/data/setup-seen
+/data/setup-logged
