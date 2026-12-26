@@ -558,7 +558,7 @@ Singleton {
 			// What winning does: "password" brings up the password field, "unlock" unlocks without one.
 			property string win: "password"
 			property bool beforeSleep: true
-			// A file in /etc/pam.d. If it doesn't exist, "login" is used.
+			// A file in /etc/pam.d. If it doesn't exist, the system's "login" is used.
 			property string pamService: "login"
 		}
 

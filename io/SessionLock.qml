@@ -118,8 +118,8 @@ Singleton {
 
 	function lock() {
 		if (locked || _retired) return
-		if (!auth.available) {
-			_warn(qsTr("PAM has no “login” service in /etc/pam.d, so nothing could unlock it again."))
+		if (auth.unavailable) {
+			_warn(auth.unavailable)
 			return
 		}
 		auth.reset()

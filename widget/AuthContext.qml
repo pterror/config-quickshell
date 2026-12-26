@@ -33,9 +33,30 @@ Scope {
 	// Wrong passwords since the screen was locked.
 	property int failures: 0
 
-	// The configured service if it exists, so that a wrong name can't lock the user out.
-	readonly property string service: configuredService.text() ? Config._.lock.pamService : "login"
-	readonly property bool available: !!(configuredService.text() || loginService.text())
+	// The first service that exists, so that a wrong name can't lock the user out.
+	//
+	// PAM looks for the files that a service includes only next to it, not in both directories. So
+	// where a distribution keeps "login" in /usr/lib/pam.d, this uses the file that its password
+	// check is in, which includes nothing: "common-auth" on openSUSE, "base-auth" on Alpine. The
+	// administrator's version of it in /etc/pam.d comes first, as it does for "login" itself.
+	readonly property list<PamService> _services: [
+		PamService { name: Config._.lock.pamService },
+		PamService { name: "login" },
+		PamService { name: "common-auth" },
+		PamService { name: "base-auth" },
+		PamService { name: "common-auth"; directory: "/usr/lib/pam.d" },
+		PamService { name: "base-auth"; directory: "/usr/lib/pam.d" }
+	]
+	readonly property PamService _service: _services.find(service => service.text()) ?? null
+	// PAM from Nix checks passwords with a program that only NixOS has. Elsewhere it rejects the right
+	// one too. The services of NixOS name their modules by path in the Nix store, and others don't.
+	readonly property bool _foreignPam: /\/nix\/store\/\S*\/libpam\.so/.test(libraries.text())
+		&& !_services.some(service => service.text().includes("/nix/store/"))
+
+	// Why no password would be accepted, or "" if PAM can check them.
+	readonly property string unavailable: !_service ? qsTr("PAM has no “login” service, so nothing could unlock it again.")
+		: _foreignPam ? qsTr("Quickshell from Nix can't check passwords outside NixOS, so nothing could unlock it again.")
+		: ""
 
 	// Only held until PAM asks for it, which is right after it starts.
 	property string _password: ""
@@ -146,22 +167,24 @@ Scope {
 	}
 
 	FileView {
-		id: configuredService
-		path: "/etc/pam.d/" + Config._.lock.pamService
+		id: libraries
+		path: "/proc/self/maps"
 		blockLoading: true
 		printErrors: false
 	}
 
-	FileView {
-		id: loginService
-		path: "/etc/pam.d/login"
+	component PamService: FileView {
+		required property string name
+		property string directory: "/etc/pam.d"
+		path: `${directory}/${name}`
 		blockLoading: true
 		printErrors: false
 	}
 
 	PamContext {
 		id: pam
-		config: root.service
+		configDirectory: root._service?.directory ?? "/etc/pam.d"
+		config: root._service?.name ?? "login"
 		onPamMessage: {
 			if (!responseRequired) {
 				if (message.trim()) root._said = root._said.concat([message.trim()])
