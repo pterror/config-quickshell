@@ -12,9 +12,10 @@ QtObject {
 	property real seed: Config._.wallpapers.seed
 	property var wallpapers: getWallpapers()
 	readonly property var random: new Random.Random()
+	readonly property url _wantedFolder: "file://" + Config._.wallpapers.folder
 	readonly property FolderListModel folder: FolderListModel {
 		showDirs: false; showOnlyReadable: true
-		folder: "file://" + Config._.wallpapers.folder
+		folder: _wantedFolder
 		nameFilters: Config._.wallpapers.formats
 		onStatusChanged: if (status == FolderListModel.Ready) wallpapers = getWallpapers()
 	}
@@ -22,7 +23,9 @@ QtObject {
 	function getWallpapers() {
 		random.seed(seed)
 		const unshuffled = []
-		for (let i = 0; i < folder.count; i += 1) {
+		// FolderListModel lists the working directory instead of a folder that doesn't exist.
+		const count = folder.folder.toString() === _wantedFolder.toString() ? folder.count : 0
+		for (let i = 0; i < count; i += 1) {
 			unshuffled.push(folder.get(i, "filePath"))
 		}
 		let shuffled = Arrays.shuffle(unshuffled, () => random.random())
