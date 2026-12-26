@@ -6,6 +6,9 @@ import Quickshell.Io
 
 // Dated events, saved to data/events.json as { id, title, when, alerted }, with `when`
 // in epoch ms. `alerted` is set once DueAlerts has dealt with the event.
+//
+// Events used to be in ~/.config/quickshell/data wherever the checkout was. Until this checkout has
+// its own file, they are read from there. That file is never written to.
 Singleton {
 	id: root
 
@@ -58,8 +61,15 @@ Singleton {
 	}
 
 	FileView {
-		id: file
+		id: oldFile
 		path: Quickshell.env("HOME") + "/.config/quickshell/data/events.json"
+		blockLoading: true
+		printErrors: false
+	}
+
+	FileView {
+		id: file
+		path: Quickshell.shellDir + "/data/events.json"
 		// A write before the first load would replace the saved events.
 		blockLoading: true
 		// Keep a file-change reload from racing a subsequent edit.
@@ -67,6 +77,14 @@ Singleton {
 		watchChanges: true
 		onFileChanged: reload()
 		printErrors: false
+		onLoadFailed: error => {
+			if (error !== FileViewError.FileNotFound || !oldFile.text().trim()) return
+			try {
+				adapter.events = JSON.parse(oldFile.text()).events ?? []
+			} catch (parseError) {
+				console.warn(`Couldn't parse ${oldFile.path}: ${parseError}`)
+			}
+		}
 
 		JsonAdapter {
 			id: adapter

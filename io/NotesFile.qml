@@ -5,19 +5,27 @@ import Quickshell.Io
 // data/notes.json, as { notes: [{ id, text }] }. Every user reads and writes the file itself, so
 // the file is how instances on other screens see an edit. Each write starts from the file's
 // current content.
+//
+// Notes used to be in ~/.config/quickshell/data wherever the checkout was. Until this checkout has
+// its own file, they are read from there. That file is never written to.
 Scope {
 	id: root
 
 	signal changed()
-	property bool _missing: false
 	property bool _saveFailed: false
 
 	// The file's content, or null if it can't be read.
 	function read(): var {
-		_missing = false
+		file.missing = false
 		file.reload()
+		file.text()
+		return file.missing ? _parse(oldFile) : _parse(file)
+	}
+
+	function _parse(file: var): var {
+		file.missing = false
 		const content = file.text()
-		if (!file.loaded && !_missing) return null
+		if (!file.loaded && !file.missing) return null
 		if (!file.loaded || !content.trim()) return { notes: [] }
 		let data
 		try {
@@ -53,21 +61,31 @@ Scope {
 		return write(data)
 	}
 
-	FileView {
-		id: file
+	component NotesView: FileView {
+		property bool missing: false
+		// A missing file is normal until the first note.
+		printErrors: false
+		onLoadFailed: error => {
+			if (error === FileViewError.FileNotFound) missing = true
+			else console.warn(`Couldn't read ${path}: ${FileViewError.toString(error)}`)
+		}
+	}
+
+	NotesView {
+		id: oldFile
 		path: Quickshell.env("HOME") + "/.config/quickshell/data/notes.json"
+		blockAllReads: true
+	}
+
+	NotesView {
+		id: file
+		path: Quickshell.shellDir + "/data/notes.json"
 		watchChanges: true
 		// Blocking, so no other instance can write between this one's read and write,
 		// and the last write finishes before the widget is destroyed.
 		blockAllReads: true
 		blockWrites: true
-		// A missing file is normal until the first note.
-		printErrors: false
 		onFileChanged: root.changed()
-		onLoadFailed: error => {
-			if (error === FileViewError.FileNotFound) root._missing = true
-			else console.warn(`Couldn't read ${path}: ${FileViewError.toString(error)}`)
-		}
 		onSaveFailed: error => {
 			root._saveFailed = true
 			console.warn(`Couldn't save ${path}: ${FileViewError.toString(error)}`)
