@@ -21,6 +21,7 @@ ShellRoot {
 		printErrors: false
 	}
 	WorkspacesOverview { extraGrabWindows: [statBar, mediaBar] }
+	WindowSwitcherPanel {}
 	SystemdWLogout {}
 	InfoOsd {}
 	NotificationPopups {}

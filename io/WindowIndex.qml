@@ -51,7 +51,7 @@ Singleton {
 			return
 		}
 		if (Compositor.isHyprland) {
-			Compositor.dispatchHyprland(`focuswindow address:0x${key}`, `hl.dsp.focus({ window = "address:0x${key}" })`)
+			Compositor.focusHyprlandWindow(key)
 		} else if (Compositor.isI3 && key) {
 			I.I3.dispatch(`[con_id=${key}] focus`)
 		}

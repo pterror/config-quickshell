@@ -51,6 +51,31 @@ Singleton {
 			}
 
 			GlobalShortcut {
+				name: "window_switcher:next"
+				description: "switch windows, to the next most recently used one"
+				onPressed: WindowSwitcher.step(1)
+			}
+
+			GlobalShortcut {
+				name: "window_switcher:previous"
+				description: "switch windows, to the previous one in the list"
+				onPressed: WindowSwitcher.step(-1)
+			}
+
+			// Bound to the release of Alt, so only its release arrives.
+			GlobalShortcut {
+				name: "window_switcher:accept"
+				description: "finish switching windows"
+				onReleased: WindowSwitcher.accept()
+			}
+
+			GlobalShortcut {
+				name: "window_switcher:cancel"
+				description: "stop switching windows"
+				onPressed: WindowSwitcher.cancel()
+			}
+
+			GlobalShortcut {
 				name: "wlogout:toggle"
 				description: "open and close the logout menu"
 				onPressed: Config._.wLogout.visible = !Config._.wLogout.visible

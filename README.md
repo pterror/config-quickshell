@@ -33,6 +33,20 @@ qs ipc call desktop toggleWorkspaces # Hyprland, Sway, and i3
 qs ipc call desktop lock
 ```
 
+Alt+Tab switches windows on Hyprland only. It takes these binds, in `hyprland.lua`:
+
+```lua
+hl.bind("ALT + Tab", hl.dsp.global("quickshell:window_switcher:next"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.global("quickshell:window_switcher:previous"))
+hl.bind("ALT + Escape", hl.dsp.global("quickshell:window_switcher:cancel"), { non_consuming = true })
+-- Key codes, for the left and right Alt: a bind by name doesn't fire while Tab is still down.
+for _, key in ipairs({ "code:64", "code:108" }) do
+  hl.bind("ALT + " .. key, hl.dsp.global("quickshell:window_switcher:accept"), {
+    release = true, transparent = true, non_consuming = true, ignore_mods = true,
+  })
+end
+```
+
 If the checkout isn't in `~/.config/quickshell`, add `--path /path/to/checkout/shell.qml` after `qs ipc`.
 
 ## lock screen

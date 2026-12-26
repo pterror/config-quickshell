@@ -86,6 +86,11 @@ Singleton {
 		H.Hyprland.dispatch(H.Hyprland.usingLua ? lua : classic)
 	}
 
+	function focusHyprlandWindow(address) {
+		const window = `address:0x${normalizeAddress(address)}`
+		dispatchHyprland(`focuswindow ${window}`, `hl.dsp.focus({ window = "${window}" })`)
+	}
+
 	function focusWorkspaceOnCurrentMonitor(id) {
 		focusWorkspace(String(id))
 	}
