@@ -15,4 +15,10 @@ Singleton {
 		requested()
 		open = true
 	}
+
+	// Closes the window if it is open at any section.
+	function toggle(section = "") {
+		if (open) open = false
+		else show(section)
+	}
 }

@@ -204,6 +204,9 @@ QtObject {
 					{ label: qsTr("On the desktop, always"), value: "background" },
 				] },
 		] },
+		{ title: qsTr("Bar"), rows: [
+			{ path: "bar.settingsButton", type: "toggle", label: qsTr("Settings button in the bar") },
+		] },
 		{ title: qsTr("Dates and times"), rows: [
 			{ path: "dateLocale", type: "choice", choices: "dateLocales", label: qsTr("Language and format"), keywords: "locale region week calendar clock",
 				help: qsTr("For dates and times, and the first day of the week.") },

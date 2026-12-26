@@ -516,6 +516,10 @@ Singleton {
 			property bool visible: false
 		}
 
+		property QtObject bar: QtObject {
+			property bool settingsButton: true
+		}
+
 		property var launcher: ({
 			barButton: true,
 			files: true,

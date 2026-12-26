@@ -78,6 +78,14 @@ PanelWindow {
 
 			TrayStatus { anchorWindow: root; anchorItem: barRect; extraGrabWindows: [root] }
 
+			HoverIcon {
+				visible: Config._.bar.settingsButton
+				source: Config.iconUrl("flat/settings.svg")
+				size: Config._.style.trayStatus.iconSize
+				Accessible.name: qsTr("Settings")
+				onClicked: SettingsControl.toggle("general")
+			}
+
 			HoverItem {
 				visible: Compositor.isHyprland || Compositor.isI3
 				toolTip: Compositor.focusedWorkspace ? qsTr("Workspace %1").arg(Compositor.focusedWorkspace.name) : ""
