@@ -50,6 +50,13 @@ function lolcat(text) {
 	})
 }
 
+// Full UI lines take precedence over grammar and pronunciation rules.
+// Use a Map so arbitrary user text can never resolve to an inherited property.
+function withLabels(labels, speak) {
+	const exact = new Map(Object.entries(labels))
+	return (text, year) => exact.get(text) ?? speak(text, year)
+}
+
 // Replace the longest phrase first, in one pass. A replacement is never reinterpreted
 // as another word in the same voice.
 function voice(words, inflect = text => text, rules = [], celebrations) {
@@ -101,7 +108,13 @@ const empty = /^No (.+?) (?:found|available)[.!]?$/i
 const failed = /^(?:Could not|Couldn't|Failed to|Cannot|Can't) (.+?)\.?$/i
 const target = /^(Files|Folders|Workspaces|Widgets|Windows|Screens|Items) to (.+)$/i
 
-const aussie = voice({
+const aussie = withLabels({
+	"Search widgets": "Have a squiz at the widgets", "No matching widgets": "No widgets fit the bill.",
+	"No matches": "No matches, mate.", "No notifications": "No alerts. All quiet.",
+	"Add holiday": "Pop a holiday in", "Add widgets": "Add a few widgets",
+	"Close widget list": "Shut the widget list", "Filter…": "Filter the lot…", "Save": "Save it, mate",
+	"Cancel": "Cancel, then",
+}, voice({
 	"activate": "fire up",
 	"good morning": "g’day", "good afternoon": "g’day", "good evening": "evenin’",
 	"happy": "have a ripper", "go to": "head to", "you can": "feel free to", "you are": "you’re",
@@ -120,9 +133,15 @@ const aussie = voice({
 	[confirm, "Keen to $1?"], [empty, "Couldn’t find any $1."], [failed, "Couldn’t quite $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " d’you want to " + action + "?"],
 	[/^How (many|much|long) (.+?)\.?$/i, "How $1 $2, reckon?"],
-])
+]))
 
-const cowboy = voice({
+const cowboy = withLabels({
+	"Search widgets": "Scout for widgets", "No matching widgets": "No widgets on that trail.",
+	"No matches": "No matches out here.", "No notifications": "No telegrams today.",
+	"Add holiday": "Mark a holiday", "Add widgets": "Round up widgets",
+	"Close widget list": "Close widget corral", "Filter…": "Thin the herd…", "Save": "Save to the ledger",
+	"Cancel": "Hold up",
+}, voice({
 	"activate": "saddle up",
 	"good morning": "mornin’", "good afternoon": "howdy", "good evening": "evenin’",
 	"happy": "mighty happy", "you can": "reckon you can", "you are": "you’re", "your": "yer", "go to": "mosey on to",
@@ -140,9 +159,15 @@ const cowboy = voice({
 }, text => dropG(text).replace(/, you([.!?]*)$/, ", partner$1"), [
 	[confirm, "Reckon we ought to $1?"], [empty, "Ain’t a trace of $1."], [failed, "Couldn’t manage to $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " are we fixin’ to " + action + "?"],
-])
+]))
 
-const pirate = voice({
+const pirate = withLabels({
+	"Search widgets": "Scout for widgets", "No matching widgets": "No widgets on the horizon.",
+	"No matches": "No sign of a match.", "No notifications": "No dispatches, Captain.",
+	"Add holiday": "Log a holiday", "Add widgets": "Haul widgets aboard",
+	"Close widget list": "Stow the widget list", "Filter…": "Narrow the hunt…", "Save": "Save to the log",
+	"Cancel": "Belay that",
+}, voice({
 	"activate": "hoist the flag of",
 	"good morning": "ahoy", "good afternoon": "fair winds", "good evening": "evenin’ aboard",
 	"happy": "raise a tankard to", "you": "ye", "your": "yer", "my": "me", "go to": "set sail for",
@@ -162,7 +187,7 @@ const pirate = voice({
 }, dropG, [
 	[confirm, "Be ye certain ye wish to $1?"], [empty, "Nary a sign of $1."], [failed, "Couldn’t $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " shall we " + action + "?"],
-])
+]))
 
 // Subject and object take different forms, and a modal leaves the next verb bare.
 const auxiliaries = { can: "canst", may: "mayst", must: "must", should: "shouldst", would: "wouldst",
@@ -181,7 +206,13 @@ function bardGrammar(text) {
 		.replace(/^Choose /, "Choose thou ")
 }
 
-const bard = voice({
+const bard = withLabels({
+	"Search widgets": "Seek a widget", "No matching widgets": "No widget answers thy call.",
+	"No matches": "None fit thy verse.", "No notifications": "No tidings, friend.",
+	"Add holiday": "Mark a feast day", "Add widgets": "Bring forth widgets",
+	"Close widget list": "Close the scroll", "Filter…": "Refine thy quest…",
+	"Search settings": "Seek a setting", "Save": "Inscribe it", "Cancel": "Stay thy hand",
+}, voice({
 	"activate": "rouse",
 	"good morning": "fair morn", "good afternoon": "good morrow", "good evening": "fair eventide",
 	"happy": "a joyous", "go to": "hie thee to", "your": "thy",
@@ -201,9 +232,15 @@ const bard = voice({
 }, bardGrammar, [
 	[confirm, "Wouldst thou $1?"], [empty, "Of $1 there are none."], [failed, "Alas, I could not $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " wilt thou " + action + "?"],
-])
+]))
 
-const vampire = voice({
+const vampire = withLabels({
+	"Search widgets": "Hunt for widgets", "No matching widgets": "No widget casts that shadow.",
+	"No matches": "No trace of a match.", "No notifications": "No summons tonight.",
+	"Add holiday": "Mark a feast night", "Add widgets": "Summon widgets", "Close widget list": "Seal the list",
+	"Filter…": "Trace a scent…", "Search settings": "Search the grimoire", "Save": "Save by moonlight",
+	"Cancel": "Cancel the spell",
+}, voice({
 	"activate": "awaken",
 	"save changes": "bind the spell", "new notification": "a summons at dusk",
 	"change": "alter", "your": "thy", "here": "in this crypt", "cancel": "break the spell",
@@ -215,9 +252,15 @@ const vampire = voice({
 }, text => text.replace(/, you([.!?]*)$/, ", mortal$1").replace(/w/g, "v").replace(/W/g, "V").replace(/th/g, "z").replace(/Th/g, "Z"), [
 	[confirm, "Do you dare to $1?"], [empty, "Not a trace of $1 in sight."], [failed, "I could not $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " shall I " + action + "?"],
-])
+]))
 
-const cat = voice({
+const cat = withLabels({
+	"Search widgets": "Sniff out a widget",
+	"No matching widgets": "No matching widgets. I checked the box twice.",
+	"No matches": "No matches. I checked under the sofa.", "No notifications": "No alerts. Back to my nap.",
+	"Add holiday": "Add a feast day", "Add widgets": "Adopt widgets", "Close widget list": "Shut the list",
+	"Filter…": "Narrow the hunt…", "Save": "Save for later", "Cancel": "Paws off",
+}, voice({
 	"activate": "wake up",
 	"save changes": "mark as mine", "new notification": "new meow", "you can": "hooman may",
 	"change": "rearrange", "here": "right under my paw", "choose": "pick out", "show": "uncover", "hide": "bury",
@@ -230,9 +273,15 @@ const cat = voice({
 }, text => text.replace(/([nN])(?=[aeiou])/g, "$1y"), [
 	[confirm, "Shall I $1 for you?"], [empty, "I sniffed everywhere. No $1."],
 	[failed, "Tried to $1. No luck."], [target, (_, noun, action) => "Which " + noun.toLowerCase() + " should I " + action + "?"],
-])
+]))
 
-const valley = voice({
+const valley = withLabels({
+	"Search widgets": "Find cute widgets", "No matching widgets": "Like, none of the widgets match.",
+	"No matches": "Literally no matches.", "No notifications": "Zero notifications. Wow.",
+	"Add holiday": "Add a holiday!", "Add widgets": "Add some widgets!", "Close widget list": "Close the list",
+	"Filter…": "Narrow it down…", "Search settings": "Find a preference", "Save": "Totally save",
+	"Cancel": "Cancel it",
+}, voice({
 	"activate": "totally activate",
 	"good morning": "rise and shine", "good afternoon": "hey there", "good evening": "omg, hey",
 	"happy": "have the best", "you can": "you can totally", "you are": "you’re", "very": "literally so",
@@ -257,9 +306,14 @@ const valley = voice({
 	[/^Where (.+?) (go|sit)\.?$/i, "Where do $1 actually $2?"],
 	[/^Used (in|for|when) (.+?)\.?$/i, "This is, like, $1 $2."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " are we gonna " + action + "?"],
-])
+]))
 
-const snake = voice({
+const snake = withLabels({
+	"Search widgets": "Ssscent out widgets", "No matching widgets": "No widgetsss match.",
+	"No matches": "No matchesss.", "No notifications": "No rattlesss today.", "Add holiday": "Add a holiday",
+	"Add widgets": "Add widgetsss", "Close widget list": "Closse the lisst", "Filter…": "Sssift through…",
+	"Search settings": "Find a setting…", "Save": "Sssave", "Cancel": "Cancel, hisss",
+}, voice({
 	"save changes": "keep the new skin", "new notification": "a rattle", "change": "shed and renew",
 	"your": "your own", "here": "in the nest", "hide": "coil up", "show": "uncoil",
 	"good morning": "rise and shine", "good afternoon": "sunbathing time", "good evening": "dusk has fallen",
@@ -268,9 +322,14 @@ const snake = voice({
 }, text => text.replace(/, you([.!?]*)$/, ", little mouse$1").replace(/[Ss]+/g, sound => sound[0] + "ss"), [
 	[confirm, "Shall I $1?"], [empty, "I sense no $1."], [failed, "I could not $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " should I " + action + "?"],
-])
+]))
 
-const royal = voice({
+const royal = withLabels({
+	"Search widgets": "Summon the widgets", "No matching widgets": "No widget answers the summons.",
+	"No matches": "The court finds no match.", "No notifications": "No dispatches for the Crown.",
+	"Add holiday": "Add a feast day", "Add widgets": "Admit widgets", "Close widget list": "Dismiss the list",
+	"Filter…": "Refine the petition…", "Save": "Save by decree", "Cancel": "Cancel petition",
+}, voice({
 	"activate": "grant royal assent to",
 	"speech style": "royal diction", "your name": "name of the petitioner", "settings": "royal edicts",
 	"search settings": "consult the royal edicts", "search": "consult", "notifications": "proclamations",
@@ -292,9 +351,14 @@ const royal = voice({
 	"By royal decree, $1 shall be a holiday throughout the realm.",
 	"$& The Crown invites you to the feast.",
 	"Three cheers for $1, by order of the Crown!",
-])
+]))
 
-const nya = voice({
+const nya = withLabels({
+	"Search widgets": "Find a widget, nya", "No matching widgets": "No matching widgets, nya…",
+	"No matches": "No matches, nya…", "No notifications": "Nyo mews", "Add holiday": "Add a holiday, nya",
+	"Add widgets": "Add widgets, nya", "Close widget list": "Close list, nya", "Filter…": "Filter, nya…",
+	"Search settings": "Find settin’s, nya", "Save": "Save, nya", "Cancel": "Cancel, nya",
+}, voice({
 	"good morning": "ohayō nya", "good afternoon": "konnyachiwa", "good evening": "konbannya",
 	"you": "nyou", "your": "nyour", "me": "mew", "happy": "a pawsitively happy", "speech style": "nya dialect", "settings": "pawnel", "notifications": "mews",
 	"search": "paw through", "save": "keep safe", "remove": "paw away", "cancel": "nyope", "done": "all done",
@@ -303,9 +367,14 @@ const nya = voice({
 	.replace(/\b([mM])e(?=ow\b)/g, "$1ya")
 	.replace(/\b([mM])y\b/g, "$1yai").replace(/\b([oO])ne\b/g, "$1nye"), [
 	[empty, "I couldn’t find any $1."], [confirm, "Should I $1 for you?"],
-])
+]))
 
-const scots = voice({
+const scots = withLabels({
+	"Search widgets": "Look for widgets", "No matching widgets": "Nae widgets match that.",
+	"No matches": "Nae matches.", "No notifications": "Nae notices the day.", "Add holiday": "Add a holiday",
+	"Add widgets": "Add some widgets", "Close widget list": "Shut the list", "Filter…": "Narrow it doon…",
+	"Search settings": "Look through settin’s", "Save": "Save it", "Cancel": "Leave it be",
+}, voice({
 	"activate": "set up",
 	"good morning": "guid mornin’", "good afternoon": "guid efternuin", "good evening": "guid e’en",
 	"happy": "a braw", "speech style": "way o’ speakin’", "settings": "settins", "search": "hae a keek at",
@@ -316,7 +385,7 @@ const scots = voice({
 	"remove": "tak awa’", "choose": "pick", "try again": "gie it anither go", "where": "whaur",
 }, dropG, [
 	[confirm, "D’ye want to $1?"], [empty, "Nae $1 tae be found."], [failed, "Couldnae $1."],
-])
+]))
 
 // Irish English uses “after” plus a participle for a just-completed action.
 const recentActions = {
@@ -339,7 +408,13 @@ function irishSounds(text) {
 		.replace(/\b(?!spring|strin|[a-z]*thing)([a-z]{3,})ings\b/gi, "$1in’s")
 }
 
-const irish = voice({
+const irish = withLabels({
+	"Search widgets": "Have a look for widgets", "No matching widgets": "Not a single widget matches that.",
+	"No matches": "No match at all.", "No notifications": "Not a word from anyone.",
+	"Add holiday": "Put in a holiday", "Add widgets": "Put in some widgets",
+	"Close widget list": "Close up the list", "Filter…": "Narrow it down…", "Save": "Save it so",
+	"Cancel": "Leave it so",
+}, voice({
 	"activate": "get going with",
 	"speech style": "way of talking", "good morning": "morning", "good afternoon": "how’s things",
 	"good evening": "evening", "your name": "what they call you", "yourself": "your good self",
@@ -360,9 +435,14 @@ const irish = voice({
 	[/^Please (.+?)\.?$/i, "Will you $1, please?"],
 	[confirm, "Will I $1?"], [empty, "There’s no sign of $1."], [failed, "I couldn’t manage to $1."],
 	[target, (_, noun, action) => "Which " + noun.toLowerCase() + " would you like me to " + action + "?"],
-])
+]))
 
-const patois = voice({
+const patois = withLabels({
+	"Search widgets": "Look fi a widget", "No matching widgets": "Mi nuh find no widget fi dat.",
+	"No matches": "Nuttin’ match.", "Add holiday": "Add a holiday fi mi", "Add widgets": "Put in di widgets",
+	"Close widget list": "Close di list", "Filter…": "Narrow it dung…", "Save": "Save dis",
+	"Cancel": "Leave it",
+}, voice({
 	"good morning": "mawnin’", "good afternoon": "good aftanoon", "good evening": "good evenin’",
 	"speech style": "how wi talk", "your name": "weh dem call yuh", "what's happening": "wah gwaan",
 	"search settings": "look fi di settin’s", "search": "look fi", "settings": "settin’s",
@@ -387,11 +467,16 @@ const patois = voice({
 	"Mek wi celebrate $1 together!",
 	"A $1 today! Enjoy yuhself!",
 	"One love fi $1!",
-])
+]))
 
 // Habitual “be” describes a recurring action. A current status uses a
 // different construction, so “is playing” and “is usually playing” stay distinct.
-const aave = voice({
+const aave = withLabels({
+	"Search widgets": "Look through the widgets", "No matching widgets": "Ain’t no matchin’ widgets",
+	"No matches": "Nothing came up.", "Add holiday": "Put a holiday on there",
+	"Add widgets": "Add some widgets", "Close widget list": "Close up the list", "Filter…": "Narrow it down…",
+	"Save": "Save it", "Cancel": "Call it off",
+}, voice({
 	"activate": "go ahead and activate",
 	"speech style": "how we talk", "your name": "what folks call you",
 	"search settings": "look through the settings", "search": "look up", "choose": "pick",
@@ -423,32 +508,54 @@ const aave = voice({
 	"$1 snuck up on us! Y’all ready?",
 	"We made it to $1, y’all!",
 	"Sending y’all some love for $1!",
-])
+]))
 
-// Keep character dialogue separate from the vocabulary for short controls.
-// Names, holiday titles and action arguments in the dialogue are literal.
-function dere(words, lines) {
-	const label = voice(words)
+// Button dialogue only makes sense as a whole line. Never splice an answer
+// like “Second thoughts?” into an instruction that happens to mention Cancel.
+const nameHint = "Used in the greeting on the desktop."
+const speechHint = "Changes labels, buttons, hints and greetings throughout the shell. Choose Plain for the original wording."
+const widgetHint = "Settings of a single widget are on the widget itself."
+const noSettings = "No settings match “%1”. " + widgetHint
+
+function dere(labels, lines) {
 	const rules = [
 		[/^Good (morning|afternoon|evening), (.+?)\.$/i, lines.greeting],
 		[/^Activate (.+)$/i, lines.activate],
 		[/^Go to Settings to activate (.+)$/i, lines.activationHint],
+		[/^Reset all of (.+)$/, lines.resetAll],
+		[/^Forget (.+?)\?$/, lines.forget],
 		[confirm, lines.confirm], [empty, lines.empty], [failed, lines.failed],
 	]
-	return withCelebrations(lines.celebration, text => {
-		const dialogue = phrasing(text, rules)
-		return dialogue === text ? label(text) : dialogue
-	})
+	return withLabels(labels, withCelebrations(lines.celebration, text => phrasing(text, rules)))
 }
 
 const tsundere = dere({
-	"speech style": "how I talk, okay?", "search settings": "search settings yourself", "search": "look it up",
-	"save changes": "fine, I’ll save it", "save": "fine, save", "cancel": "forget it!", "done": "there. happy?",
-	"reset": "reset already", "try again": "one more chance", "close": "just close", "open": "fine, open",
-	"no results": "I looked, okay? Nothing.", "no notifications": "I wasn’t waiting for messages!",
-	"do not disturb": "give me some space", "you can": "I suppose you could", "you should": "you’d better",
-	"if you want to": "if you really have to", "please": "just", "choose": "make up your mind and pick",
+	"Speech style": "How I talk, okay?", "Settings": "My settings",
+	"Search settings": "Which setting do you want?", "Search": "Look it up", "Filter…": "Filter it, then…",
+	"Search widgets": "Which widget was it?", "Search fonts": "Pick a font already",
+	"Search time zones": "Which time zone, then?", "No results": "I looked twice, okay? Nothing.",
+	"No matches": "Nothing matches. I checked.",
+	"No applications found": "I couldn’t find any apps. I did look!",
+	"No matching widgets": "No matching widgets. I checked twice!",
+	"No matching time zones": "No matching time zones. I checked!",
+	"No notifications": "No notifications. I wasn’t waiting!",
+	"No media playing": "Nothing’s playing. I like the quiet, okay?",
+	"No notes": "No notes. I didn’t peek!", "Do not disturb": "Give me some quiet",
+	"Clear all": "Fine, clear all", "Add widgets": "Add widgets, then",
+	"Close widget list": "Just close the list", "Add holiday": "Add holiday, then",
+	"Holiday greetings": "Holiday greetings, okay?", "Your name": "Your name, obviously",
+	"Save changes": "Fine, I’ll save it", "Save": "Fine, save", "Cancel": "Just cancel",
+	"Done": "Done. Happy?", "Undo": "Undo it, then", "Reset": "Reset already", "Try again": "One more try",
+	"Remove": "Fine, remove", "Close": "Just close", "Open": "Fine, open",
+	"Dates and messages": "Dates I remembered", "Holiday region": "Where you celebrate",
+	"Greeting": "What I’ll say", "Letter case": "Caps or not, okay?", "Custom format": "Your own format",
+	"Insert token": "Insert it, then", "No events": "No events. I checked, okay?",
+	"No tray items": "Tray’s empty. I checked!", "No matching window": "No window matches, okay?",
+	[nameHint]: "I need it for the desktop greeting, okay?",
+	[speechHint]: "I’ll change how the shell talks, even the greetings. Pick Plain to get the original wording back, okay?",
+	[noSettings]: "I checked, okay? Nothing matches “%1”. " + widgetHint,
 }, {
+	resetAll: "Reset all of $1? Really?", forget: "Forget $1? You’re sure?",
 	greeting: "G-good $1, $2. I wasn’t waiting for you!",
 	activate: "A-activate $1 already!",
 	activationHint: "It’s in Settings. I only looked it up once, okay?",
@@ -464,12 +571,27 @@ const tsundere = dere({
 })
 
 const kuudere = dere({
-	"speech style": "tone", "search settings": "find setting", "save changes": "save edits", "cancel": "stop",
-	"reset": "restore defaults", "try again": "retry", "done": "handled", "choose": "select", "please": "kindly",
-	"no results": "no match", "no notifications": "all quiet", "do not disturb": "silence alerts",
-	"your name": "name", "you can": "you may", "you should": "best to", "go to": "proceed to",
-	"good": "adequate", "very": "quite", "right now": "now", "as soon as possible": "at once",
+	"Speech style": "Speaking tone", "Settings": "Preferences", "Search settings": "Find a setting",
+	"Search": "Find", "Filter…": "Narrow selection…", "Search widgets": "Find a widget",
+	"Search fonts": "Find a typeface", "Search time zones": "Find a time zone",
+	"No results": "No results. I checked.", "No matches": "No match",
+	"No applications found": "No applications. I checked twice.",
+	"No matching widgets": "No widget matches.", "No matching time zones": "No matching zones.",
+	"No notifications": "No alerts. All quiet.", "No media playing": "Playback idle.",
+	"No notes": "Blank notebook.", "No events": "Calendar clear.", "Do not disturb": "Silence alerts",
+	"Clear all": "Dismiss all", "Add widgets": "Select widgets", "Close widget list": "Close list",
+	"Add holiday": "New holiday", "Holiday greetings": "Holiday wishes", "Your name": "Name",
+	"Save changes": "Save edits", "Save": "Save edits", "Cancel": "Cancel", "Done": "Done",
+	"Undo": "Undo edit", "Reset": "Reset to default", "Try again": "Retry", "Remove": "Remove",
+	"Close": "Dismiss", "Open": "Open", "Dates and messages": "Dates and lines", "Holiday region": "Region",
+	"Greeting": "Message", "Letter case": "Capitalisation", "Custom format": "Format pattern",
+	"Insert token": "Insert token", "No tray items": "Tray empty.",
+	"No matching window": "No window matches.",
+	[nameHint]: "For the desktop greeting. I’ll remember.",
+	[speechHint]: "Applies to shell text and greetings. Plain restores the original wording.",
+	[noSettings]: "No setting matches “%1”. " + widgetHint,
 }, {
+	resetAll: "Restore defaults for $1", forget: "Forget $1? Confirm.",
 	greeting: (_, period, name) => period[0].toUpperCase() + period.slice(1) + ", " + name + ". I made tea.",
 	activate: "$1. Activation pending.",
 	activationHint: "Open Settings. I’ll wait.",
@@ -485,13 +607,28 @@ const kuudere = dere({
 })
 
 const dandere = dere({
-	"speech style": "how I sound…", "search settings": "maybe look in settings…", "search": "look for…",
-	"save changes": "save these…?", "cancel": "never mind…", "done": "I think that’s it…",
-	"try again": "could we retry?", "choose": "maybe pick", "reset": "start over…?", "reply": "say something…",
-	"no results": "I… didn’t find anything.", "no notifications": "no one’s written yet…",
-	"do not disturb": "a little quiet, please", "you can": "you could maybe", "you should": "maybe you could",
-	"please": "um… please", "if you want": "if that’s okay with you",
+	"Speech style": "How I sound…", "Settings": "Um… settings", "Search settings": "Which setting…?",
+	"Search": "Search…", "Filter…": "Filter a little…", "Search widgets": "Which widget…?",
+	"Search fonts": "A font you like…?", "Search time zones": "Um… which time zone?",
+	"No results": "I… didn’t find anything.", "No matches": "Nothing matches…",
+	"No applications found": "I couldn’t find any apps…",
+	"No matching widgets": "Um… none of the widgets match.",
+	"No matching time zones": "I looked… no time zones match.", "No notifications": "No alerts yet…",
+	"No media playing": "Um… nothing’s playing.", "No notes": "No notes yet…",
+	"Do not disturb": "Quiet, please…", "Clear all": "Clear all…?", "Add widgets": "Add widgets…?",
+	"Close widget list": "Close the list…", "Add holiday": "Add holiday…?",
+	"Holiday greetings": "Holiday wishes…", "Your name": "Your name…?", "Save changes": "Save changes…?",
+	"Save": "Save…?", "Cancel": "Cancel…", "Done": "I’m done…", "Undo": "Undo…?", "Reset": "Reset…?",
+	"Try again": "Try again…?", "Remove": "Remove…?", "Close": "Close…", "Open": "Open…?",
+	"Dates and messages": "Dates and wishes…", "Holiday region": "Where you celebrate…",
+	"Greeting": "A little wish…", "Letter case": "Um… capitals?", "Custom format": "Your own words…",
+	"Insert token": "Add a token…", "No events": "No plans yet…", "No tray items": "The tray’s empty…",
+	"No matching window": "I… can’t find that window.",
+	[nameHint]: "I’d like to greet you by name on the desktop…",
+	[speechHint]: "I can change the labels, hints and greetings… Plain brings the original words back.",
+	[noSettings]: "I… couldn’t find “%1”. " + widgetHint,
 }, {
+	resetAll: "Um… reset all of $1?", forget: "Is it okay to forget $1…?",
 	greeting: "Um… good $1, $2. I’m glad you’re here.",
 	activate: "Um… could you activate $1?",
 	activationHint: "It’s in Settings… if you have a moment.",
@@ -507,12 +644,29 @@ const dandere = dere({
 })
 
 const deredere = dere({
-	"speech style": "how we chat", "search settings": "let’s find a setting!", "search": "let’s look!",
-	"save changes": "save our changes!", "cancel": "maybe later", "done": "we did it!", "reset": "fresh start!",
-	"try again": "let’s try again!", "add": "let’s add", "choose": "let’s pick", "show": "let’s see",
-	"no results": "no luck yet. Let’s keep looking!", "no notifications": "all caught up! ♡",
-	"do not disturb": "quiet time together", "you can": "we can", "you should": "we could", "your": "your very own",
+	"Speech style": "How we chat", "Settings": "Our settings", "Search settings": "Let’s find a setting!",
+	"Search": "Let’s search!", "Filter…": "Let’s filter!", "Search widgets": "Let’s find a widget!",
+	"Search fonts": "Find a font you love!", "Search time zones": "Let’s find a time zone!",
+	"No results": "No luck yet. Let’s keep looking!", "No matches": "Nothing matches yet! ♡",
+	"No applications found": "No apps here yet. Let’s get some!",
+	"No matching widgets": "No matching widgets. Try another name!",
+	"No matching time zones": "No time zones match. Try a city!", "No notifications": "All caught up! ♡",
+	"No media playing": "Nothing’s playing. Pick us a song!", "No notes": "A blank page for us! ♡",
+	"Do not disturb": "Quiet time together", "Clear all": "Clear them all!",
+	"Add widgets": "Let’s add widgets!", "Close widget list": "Close our list",
+	"Add holiday": "Add holiday! ♡", "Holiday greetings": "Holiday cheer! ♡",
+	"Your name": "Your lovely name", "Save changes": "Save our changes!", "Save": "Save it!",
+	"Cancel": "Cancel for now", "Done": "All done! ♡", "Undo": "Undo it!", "Reset": "Reset it!",
+	"Try again": "Let’s retry!", "Remove": "Remove it", "Close": "Close it up", "Open": "Open it up!",
+	"Dates and messages": "Our holiday cards", "Holiday region": "Where we celebrate",
+	"Greeting": "A little wish ♡", "Letter case": "Big or little letters?",
+	"Custom format": "Our own format", "Insert token": "Add a token!", "No events": "A free day for us! ♡",
+	"No tray items": "A tidy little tray!", "No matching window": "No match! Let’s try another window.",
+	[nameHint]: "I get to say your name every time I greet you on the desktop! ♡",
+	[speechHint]: "Let’s pick a voice for the whole shell, greetings too! Choose Plain for the original words. ♡",
+	[noSettings]: "No luck with “%1” yet! ♡ " + widgetHint,
 }, {
+	resetAll: "Give all of $1 a fresh start!", forget: "Shall we forget $1 together?",
 	greeting: "Good $1, $2! I’m so glad to see you! ♡",
 	activate: "Let’s activate $1 together! ♡",
 	activationHint: "Meet me in Settings!",
@@ -528,12 +682,32 @@ const deredere = dere({
 })
 
 const yandere = dere({
-	"speech style": "the voice you chose", "search settings": "find our settings", "search": "track down",
-	"save changes": "save this forever", "cancel": "cancel for me", "done": "just for you", "try again": "I won’t give up",
-	"reset": "reset our changes", "remove": "part with", "close": "close for now", "your name": "the name I remember",
-	"no notifications": "no messages. Just us.", "do not disturb": "just the two of us", "no results": "I looked everywhere for you.",
-	"your": "our", "only": "only ever", "always": "always, always", "do not forget": "promise you’ll remember",
+	"Speech style": "The voice you chose", "Settings": "Our settings",
+	"Search settings": "Which setting did you change?", "Search": "Track down",
+	"Filter…": "Narrow my search…", "Search widgets": "Find our widgets",
+	"Search fonts": "Which font caught your eye?", "Search time zones": "Whose time zone?",
+	"No results": "I looked everywhere. Nothing.", "No matches": "Nothing matches. I made sure.",
+	"No applications found": "No apps. Just us.",
+	"No matching widgets": "No match. I checked every widget for you.",
+	"No matching time zones": "I checked every time zone. No match.",
+	"No notifications": "No alerts. Just us.", "No media playing": "Nothing’s playing. I can hear you now.",
+	"No notes": "No notes. I’d have remembered.", "Do not disturb": "Quiet. Just us.",
+	"Clear all": "Clear them all for me", "Add widgets": "Add our widgets",
+	"Close widget list": "Close our list", "Add holiday": "Add our holiday",
+	"Holiday greetings": "Our holidays", "Your name": "Your name, by heart",
+	"Save changes": "Save our changes", "Save": "Save for us", "Cancel": "Cancel for me",
+	"Done": "Done for you", "Undo": "Undo for me", "Reset": "Reset our edits", "Try again": "Retry for me",
+	"Remove": "Remove it", "Close": "Close for now", "Open": "Open for me",
+	"Dates and messages": "Our dates and messages", "Holiday region": "Where we celebrate",
+	"Greeting": "Our little message", "Letter case": "Our capitals", "Custom format": "Our secret format",
+	"Insert token": "Add our token", "No events": "No events. You’re free, right?",
+	"No tray items": "An empty tray. Just us.",
+	"No matching window": "I checked every window for you. No match.",
+	[nameHint]: "I put your name on the desktop so I can greet you every day.",
+	[speechHint]: "You’ll hear me in every label, hint and greeting. Pick Plain if you miss the old words.",
+	[noSettings]: "I searched everywhere for “%1”. Nothing. " + widgetHint,
 }, {
+	resetAll: "Reset all of $1. Even our edits.", forget: "Forget $1? I’ll remember for both of us.",
 	greeting: "Good $1, $2. I’ve been waiting for you.",
 	activate: "Activate $1 for me. ♡",
 	activationHint: "Go straight to Settings. I’ll be watching.",
@@ -549,12 +723,30 @@ const yandere = dere({
 })
 
 const himedere = dere({
-	"speech style": "court etiquette", "search settings": "fetch my preferences", "search": "find me",
-	"save changes": "save as ordered", "cancel": "I’ve changed my mind", "done": "that will do", "reset": "restore my defaults",
-	"try again": "do it properly", "add": "bring me", "remove": "dismiss", "choose": "select for me",
-	"do not disturb": "no visitors", "no notifications": "no callers today", "no results": "nothing fit for a princess",
-	"your name": "how shall I address you?", "you may": "I permit you to", "please": "be a dear and",
+	"Speech style": "Court etiquette", "Settings": "Royal settings",
+	"Search settings": "Fetch my preferences", "Search": "Search for me", "Filter…": "Refine the list…",
+	"Search widgets": "Find me a widget", "Search fonts": "Summon the typefaces",
+	"Search time zones": "Consult the palace clocks", "No results": "No results worthy of a princess.",
+	"No matches": "None meet my standards.", "No applications found": "My staff found no applications.",
+	"No matching widgets": "No widget meets my requirements.",
+	"No matching time zones": "No such zone in my atlas.",
+	"No notifications": "No dispatches at court today.",
+	"No media playing": "Nothing’s playing. Where’s my orchestra?", "No notes": "My diary is empty.",
+	"Do not disturb": "No interruptions", "Clear all": "Dismiss them all",
+	"Add widgets": "Bring me widgets", "Close widget list": "Dismiss the list",
+	"Add holiday": "Add a feast day", "Holiday greetings": "Royal festivities",
+	"Your name": "How shall I address you?", "Save changes": "Save as ordered", "Save": "Save by decree",
+	"Cancel": "Cancel this", "Done": "It is done", "Undo": "Undo at once", "Reset": "Reset as ordered",
+	"Try again": "Retry, properly", "Remove": "Remove this", "Close": "Dismiss this", "Open": "Open for me",
+	"Dates and messages": "The court calendar", "Holiday region": "My realm", "Greeting": "My proclamation",
+	"Letter case": "Use of capitals", "Custom format": "My own wording", "Insert token": "Insert a token",
+	"No events": "No engagements today.", "No tray items": "Nothing on my tray?",
+	"No matching window": "My staff found no matching window.",
+	[nameHint]: "I shall address you by this name on the desktop.",
+	[speechHint]: "The whole shell shall speak as I decree. Choose Plain to restore the original wording.",
+	[noSettings]: "My staff found no setting for “%1”. " + widgetHint,
 }, {
+	resetAll: "Restore all of $1 by decree", forget: "Shall I order the court to forget $1?",
 	greeting: "Good $1, $2. You may approach.",
 	activate: "I command you to activate $1!",
 	activationHint: "Off to Settings with you. Chop chop!",
@@ -569,7 +761,138 @@ const himedere = dere({
 	empty: "My attendants found no $1.", failed: "My attendants couldn’t $1.",
 })
 
-const cockney = voice({
+const smugdere = dere({
+	"Speech style": "My impeccable delivery", "Settings": "My settings",
+	"Search settings": "Let me find that setting", "Search": "Watch me search",
+	"Filter…": "Give me a clue…", "Search widgets": "Which widget? I’ll find it.",
+	"Search fonts": "I know just the font", "Search time zones": "Test my geography",
+	"No results": "Even I drew a blank.", "No matches": "No matches. Called it.",
+	"No applications found": "No apps. See? I told you.",
+	"No matching widgets": "Even I can’t find that widget.",
+	"No matching time zones": "No matching zones. Need my atlas?",
+	"No notifications": "No alerts. Holding your applause?",
+	"No media playing": "Nothing’s playing. Enjoy my voice instead.",
+	"No notes": "No notes. I’ve got it memorised.", "Do not disturb": "Silence, please",
+	"Clear all": "Clear all, obviously", "Add widgets": "Add my widgets",
+	"Close widget list": "Close the list", "Add holiday": "Add a holiday",
+	"Holiday greetings": "My holiday cards", "Your name": "Your name, of course",
+	"Save changes": "Save my edits", "Save": "Save, obviously", "Cancel": "Cancel, then",
+	"Done": "Done. Easy.", "Undo": "Undo my work?", "Reset": "Reset, of course",
+	"Try again": "Watch me retry", "Remove": "Remove, then", "Close": "Close it, then",
+	"Open": "Open it, then", "Dates and messages": "Dates I never miss",
+	"Holiday region": "Where I send the cards", "Greeting": "My opening line",
+	"Letter case": "My use of capitals", "Custom format": "My signature format",
+	"Insert token": "Insert a token", "No events": "No events. I checked before you asked.",
+	"No tray items": "Empty tray. Spotless.", "No matching window": "Even I can’t find that window.",
+	[nameHint]: "I’ll use it in your desktop greeting. See? I know your name.",
+	[speechHint]: "Even the greetings are in my voice. Pick Plain if you miss the original wording.",
+	[noSettings]: "Even I couldn’t find “%1”. " + widgetHint,
+}, {
+	resetAll: "Reset all of $1. Miss my defaults?", forget: "Forget $1? I knew you’d ask.",
+	greeting: "Good $1, $2. Miss me already?",
+	activate: "Still haven’t activated $1?",
+	activationHint: "It’s in Settings. Want me to point at it?",
+	celebration: [
+		"$& Beat you to it. ♡",
+		"Guess who remembered $1 first? Go on, guess.",
+		"I got you exactly what you wanted for $1. I know that face.",
+		"It’s $1. You can stop hiding the card now.",
+		"You saved me a seat for $1? How predictable. Scoot over. ♡",
+	],
+	confirm: "Ready to let me $1, then?",
+	empty: "No $1. Told you so.", failed: "I couldn’t $1. You saw nothing.",
+})
+
+const brat = dere({
+	"Speech style": "My voice, my rules", "Settings": "My settings",
+	"Search settings": "Dig through settings", "Search": "Go look", "Filter…": "Be specific…",
+	"Search widgets": "Find me a widget", "Search fonts": "Find a cooler font",
+	"Search time zones": "Find my time zone", "No results": "Nothing. Can we go now?",
+	"No matches": "Nothing matches. Next!",
+	"No applications found": "No apps? What am I supposed to play with?",
+	"No matching widgets": "None of these widgets match!",
+	"No matching time zones": "No zones match. Just use mine!",
+	"No notifications": "No alerts. Pay attention to me!",
+	"No media playing": "Nothing’s playing. Put something on!", "No notes": "No notes. I hate homework.",
+	"Do not disturb": "Leave me alone", "Clear all": "Clear all!", "Add widgets": "More widgets!",
+	"Close widget list": "Shut the list!", "Add holiday": "Add a holiday!",
+	"Holiday greetings": "My holidays", "Your name": "What do I call you?", "Save changes": "Fine, save it",
+	"Save": "Save it", "Cancel": "Nah, cancel", "Done": "Done. Happy?", "Undo": "Undo it",
+	"Reset": "Reset it?!", "Try again": "Fiiine, retry", "Remove": "Remove it!", "Close": "Shut it",
+	"Open": "Open up!", "Dates and messages": "Dates and presents",
+	"Holiday region": "Where I get days off", "Greeting": "My turn to talk",
+	"Letter case": "Caps if I want!", "Custom format": "My own format", "Insert token": "Put a token in",
+	"No events": "No events. I’m bored!", "No tray items": "Who emptied my tray?!",
+	"No matching window": "No windows match!",
+	[nameHint]: "I need a name for the desktop greeting. I’m picking one if you don’t.",
+	[speechHint]: "I get to talk everywhere, even in the greetings! Pick Plain to put the old words back.",
+	[noSettings]: "Nothing matches “%1”. Can we stop looking now? " + widgetHint,
+}, {
+	resetAll: "Reset all of $1?!", forget: "Can we forget $1 already?",
+	greeting: "Good $1, $2. Five more minutes!",
+	activate: "Ugh, activate $1 already!",
+	activationHint: "You go to Settings. I did it last time.",
+	celebration: [
+		"$& I get first pick!",
+		"It’s $1! I called dibs on the corner piece.",
+		"If I dress up for $1, you’re doing it too.",
+		"We’re staying up late for $1. I already decided.",
+		"For $1, I want the big one. Yes, that one.",
+	],
+	confirm: "Do I really have to $1?",
+	empty: "No $1. I’m bored.", failed: "I couldn’t $1. Who designed this thing?!",
+})
+
+const mesugaki = dere({
+	"Speech style": "My voice. Too much?", "Settings": "Settings. Lost?",
+	"Search settings": "Lost in settings again?", "Search": "Search. Need a hint?",
+	"Filter…": "Need a filter?", "Search widgets": "Can you find that widget?",
+	"Search fonts": "Need a bigger font?", "Search time zones": "Know your time zones?",
+	"No results": "Lost something? …Wait, where’d it go?",
+	"No matches": "Bet you can’t find a match. …Me neither.",
+	"No applications found": "No apps? …Hey, I didn’t hide them!",
+	"No matching widgets": "No matching widgets. …I looked too!",
+	"No matching time zones": "No zone matches. …I can read a map!",
+	"No notifications": "No alerts. Checking again? Aww.",
+	"No media playing": "Nothing playing? …You heard me humming?!",
+	"No notes": "No notes. …You remembered all that?", "Do not disturb": "Quiet time already?",
+	"Clear all": "Clear all? Shy?", "Add widgets": "Add widgets, go on",
+	"Close widget list": "Close list. Done?", "Add holiday": "Add holiday, huh?",
+	"Holiday greetings": "Holiday cards. Miss me?", "Your name": "Got a name, genius?",
+	"Save changes": "Save edits, scaredy-cat", "Save": "Better save it", "Cancel": "Cancel? Scared?",
+	"Done": "Done already?", "Undo": "Undo? Regrets?", "Reset": "Reset? Oops!",
+	"Try again": "Retry? Nervous?", "Remove": "Dare to remove?", "Close": "Close it, chicken",
+	"Open": "Dare to open?", "Dates and messages": "Dates. Got a pen?",
+	"Holiday region": "Where’s the party?", "Greeting": "Your opening move",
+	"Letter case": "Scared of capitals?", "Custom format": "Your comeback",
+	"Insert token": "Insert a token?", "No events": "No events. …Want to make plans?",
+	"No tray items": "Empty tray. …I didn’t touch it!",
+	"No matching window": "Lost a window? …I can’t find it either!",
+	[nameHint]: "I use it to tease you on the desktop. …I mean, greet you!",
+	[speechHint]: "Think you can handle me on every label and greeting? …Plain brings the original words back.",
+	[noSettings]: "Can’t find “%1”? …Wait, I can’t either. " + widgetHint,
+}, {
+	resetAll: "Reset all of $1? Big talk.", forget: "Forget $1? …You’d remember me, right?",
+	greeting: "Good $1, $2. Still sleepy? …I didn’t yawn!",
+	activate: "Need help activating $1?",
+	activationHint: "It’s in Settings. …I knew you knew that!",
+	celebration: [
+		"$& Hey, you were supposed to say it back!",
+		"All dressed up for $1? …Quit looking at my outfit!",
+		"I bet you forgot $1. …Wait, that’s for me?",
+		"It’s $1! Go on, read my card. Wait, not out loud!",
+		"Got a plus-one for $1? …M-me?!",
+	],
+	confirm: "Want me to $1? Scared to do it yourself?",
+	empty: "No $1. Want me to check under your bed?", failed: "I couldn’t $1. H-hey, quit grinning!",
+})
+
+const cockney = withLabels({
+	"Search widgets": "Have a butcher’s at the widgets", "No matching widgets": "No joy with those widgets.",
+	"No matches": "No luck there.", "No notifications": "No messages, guv.", "Add holiday": "Pop in a holiday",
+	"Add widgets": "Pop in some widgets", "Close widget list": "Shut the list", "Filter…": "Narrow it down…",
+	"Search settings": "Have a look at settings", "Save": "Save it, guv", "Cancel": "Call it off",
+}, voice({
 	"good morning": "mornin’", "good afternoon": "afternoon", "good evening": "evenin’",
 	"your": "yer", "speech style": "patter", "search": "take a butcher’s at",
 	"look": "butcher’s hook", "phone": "dog and bone", "time": "bird lime", "money": "bread and honey",
@@ -579,7 +902,7 @@ const cockney = voice({
 	.replace(/([aeiou])th(?=[aeiou])/gi, "$1v")
 	.replace(/([aeiou])tt?(?=[aeiou])/gi, "$1’"), [
 	[empty, "Can’t find any $1."], [confirm, "Fancy a go? Shall I $1?"],
-])
+]))
 
 function stutter(text) {
 	// Repeat the onset of a phrase, not every word or a numeric format argument.
@@ -633,6 +956,9 @@ export const styles = [
 	{ value: "deredere", label: qsTranslate("Speech", "Deredere"), transform: deredere },
 	{ value: "yandere", label: qsTranslate("Speech", "Yandere"), transform: yandere },
 	{ value: "himedere", label: qsTranslate("Speech", "Himedere"), transform: himedere },
+	{ value: "smugdere", label: qsTranslate("Speech", "Smugdere"), transform: smugdere },
+	{ value: "brat", label: qsTranslate("Speech", "Brat"), transform: brat },
+	{ value: "mesugaki", label: qsTranslate("Speech", "Mesugaki"), transform: mesugaki },
 	{ value: "scots", label: qsTranslate("Speech", "Scots"), transform: scots },
 	{ value: "cockney", label: qsTranslate("Speech", "Cockney"), transform: cockney },
 	{ value: "stutter", label: qsTranslate("Speech", "Stutter"), transform: stutter },
