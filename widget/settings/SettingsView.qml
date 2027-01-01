@@ -70,7 +70,7 @@ Item {
 
 	component Banner: Rectangle {
 		id: banner
-		property alias text: message.text
+		property alias text: message.uiText
 		property alias action: actionButton.text
 		signal triggered()
 		function focusAction() { actionButton.forceActiveFocus(Qt.TabFocusReason) }
@@ -112,13 +112,28 @@ Item {
 		anchors.margins: root.theme.style.panel.margins * (root.width < 480 ? 1 : 2)
 		spacing: root.theme.style.panel.margins
 
-		LauncherField {
-			id: search
-			theme: root.theme.style
+		RowLayout {
 			Layout.fillWidth: true
-			placeholderText: qsTr("Search settings")
-			Accessible.name: placeholderText
-			onTextChanged: results.contentY = 0
+			spacing: root.theme.style.panel.margins
+
+			LauncherField {
+				id: search
+				theme: root.theme.style
+				Layout.fillWidth: true
+				Layout.minimumWidth: 0
+				placeholderText: Config.speak(qsTr("Search settings"))
+				Accessible.name: placeholderText
+				onTextChanged: results.contentY = 0
+			}
+
+			PanelButton {
+				theme: root.theme.style
+				Layout.maximumWidth: parent.width * 0.48
+				Layout.preferredHeight: search.implicitHeight
+				text: root.width < 480 ? qsTr("Report issue…") : qsTr("Report an issue on GitHub…")
+				Accessible.name: qsTr("Report an issue on GitHub")
+				onClicked: Qt.openUrlExternally("https://github.com/pterror/config-quickshell/issues/new")
+			}
 		}
 
 		Banner {
@@ -137,6 +152,7 @@ Item {
 			theme: root.theme.style
 			Layout.fillWidth: true
 			wheelEnabled: false
+			styleLabels: true
 			model: tabs.tabs
 			textRole: "label"
 			// A new model resets the index.
@@ -173,7 +189,7 @@ Item {
 				width: results.width
 				horizontalAlignment: Text.AlignHCenter
 				wrapMode: Text.Wrap
-				text: qsTr("No settings match “%1”. Settings of a single widget are on the widget itself.").arg(root.query)
+				text: Config.speak(qsTr("No settings match “%1”. Settings of a single widget are on the widget itself.")).arg(root.query)
 				textFormat: Text.PlainText
 				theme: root.theme.style
 			}

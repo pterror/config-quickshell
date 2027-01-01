@@ -142,7 +142,7 @@ Scope {
 
 							Text {
 								Layout.fillWidth: true
-								text: qsTr("%1 notifications").arg(root.popups.length)
+								uiText: qsTr("%1 notifications").arg(root.popups.length)
 								font.pointSize: Config._.style.widget.fontSize - 2
 							}
 

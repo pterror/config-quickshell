@@ -177,7 +177,7 @@ StackView {
 							Layout.alignment: Qt.AlignVCenter
 						}
 						Text {
-							text: qsTr("Back")
+							uiText: qsTr("Back")
 							color: Config._.style.primaryFg
 							Layout.alignment: Qt.AlignVCenter
 						}

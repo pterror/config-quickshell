@@ -450,7 +450,7 @@ Item {
 						anchors.left: parent.left
 						anchors.leftMargin: 8
 						anchors.verticalCenter: parent.verticalCenter
-						text: entry.modelData.text
+						uiText: entry.modelData.text
 					}
 
 					UI.Text {

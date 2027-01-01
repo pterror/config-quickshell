@@ -32,7 +32,7 @@ PanelPopup {
 	contentItem: ColumnLayout {
 		spacing: Config._.style.widget.margins
 
-		Text { text: qsTr("Connection details"); font.bold: true }
+		Text { uiText: qsTr("Connection details"); font.bold: true }
 
 		QQC.ScrollView {
 			Layout.fillWidth: true
@@ -50,8 +50,8 @@ PanelPopup {
 				background: null
 				textFormat: TextEdit.PlainText
 				wrapMode: TextEdit.Wrap
-				text: !root.managed ? root.summary : details.running ? qsTr("Loading…")
-					: output.text.trim() || errors.text.trim() || qsTr("Connection details are unavailable.")
+				text: !root.managed ? root.summary : details.running ? Config.speak(qsTr("Loading…"))
+					: output.text.trim() || errors.text.trim() || Config.speak(qsTr("Connection details are unavailable."))
 			}
 		}
 

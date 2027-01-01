@@ -87,7 +87,7 @@ Rectangle {
 					Text {
 						id: label
 						anchors.centerIn: parent
-						text: tabButton.modelData.label
+						uiText: tabButton.modelData.label
 						theme: root.theme
 						color: root.theme.button.fg
 						font.bold: tabButton.selected

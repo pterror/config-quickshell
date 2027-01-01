@@ -78,7 +78,7 @@ Item {
 					elide: Text.ElideRight
 					textFormat: Text.PlainText
 					font.bold: true
-					text: root.player?.trackTitle || (root.player ? root.player.identity || root.player.dbusName : qsTr("No media players"))
+					text: root.player?.trackTitle || (root.player ? root.player.identity || root.player.dbusName : Config.speak(qsTr("No media players")))
 				}
 
 				Text {
@@ -173,7 +173,7 @@ Item {
 			visible: root.player?.volumeSupported ?? false
 			enabled: root.player?.canControl ?? false
 
-			Text { text: qsTr("Player volume") }
+			Text { uiText: qsTr("Player volume") }
 
 			BarSlider {
 				Layout.fillWidth: true

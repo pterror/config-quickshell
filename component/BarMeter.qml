@@ -18,6 +18,7 @@ Item {
 	property int minimumLabelWidth: 0
 	property alias color: label.color
 	property alias text: label.text
+	property alias uiText: label.uiText
 	property alias font: label.font
 
 	readonly property int horizontalPadding: Math.ceil(Config._.style.button.margins / 2)

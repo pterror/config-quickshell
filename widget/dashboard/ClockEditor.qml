@@ -46,7 +46,7 @@ ColumnLayout {
 	LauncherField {
 		id: zoneSearch
 		Layout.fillWidth: true
-		placeholderText: qsTr("Search time zones")
+		placeholderText: Config.speak(qsTr("Search time zones"))
 		Accessible.name: placeholderText
 		Component.onCompleted: Qt.callLater(forceActiveFocus)
 		onTextChanged: zoneResults.currentIndex = 0
@@ -83,7 +83,7 @@ ColumnLayout {
 		Text {
 			anchors.centerIn: parent
 			visible: zoneResults.count === 0
-			text: qsTr("No matching time zones")
+			uiText: qsTr("No matching time zones")
 		}
 	}
 }

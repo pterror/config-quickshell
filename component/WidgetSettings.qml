@@ -29,7 +29,7 @@ ColumnLayout {
 				UI.Text {
 					Layout.fillWidth: true
 					Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-					text: field.modelData.label
+					uiText: field.modelData.label
 					textFormat: Text.PlainText
 					wrapMode: Text.WordWrap
 				}
@@ -67,7 +67,7 @@ ColumnLayout {
 				Layout.fillWidth: true
 				visible: !field.modelData.choices && field.modelData.type !== "toggle"
 				text: field.value ?? ""
-				placeholderText: field.modelData.placeholder ?? ""
+				placeholderText: Config.speak(field.modelData.placeholder ?? "")
 				Accessible.name: field.modelData.label
 				onTextEdited: root.settingPreviewed(field.modelData.key, text)
 				onEditingFinished: root.settingChanged(field.modelData.key, text.trim())

@@ -89,7 +89,7 @@ Flickable {
 						UI.Text {
 							Layout.fillWidth: true
 							horizontalAlignment: Text.AlignLeft
-							text: group.info.title ?? ""
+							uiText: group.info.title ?? ""
 							theme: root.theme
 							font.bold: true
 							wrapMode: Text.Wrap
@@ -99,7 +99,7 @@ Flickable {
 							readonly property int count: group.info.rows.filter(row =>
 								(row.paths ?? [row.path]).some(path => Config.isChosen(path))).length
 							visible: group.collapsible && count > 0
-							text: qsTr("%1 changed").arg(count)
+							uiText: qsTr("%1 changed").arg(count)
 							color: root.theme.accentFg
 						}
 					}
@@ -117,7 +117,7 @@ Flickable {
 					Layout.fillWidth: true
 					visible: !!group.info.note && group.open
 					horizontalAlignment: Text.AlignLeft
-					text: group.info.note ?? ""
+					uiText: group.info.note ?? ""
 					wrapMode: Text.Wrap
 					opacity: 0.85
 					theme: root.theme

@@ -19,14 +19,16 @@ Rectangle {
 			Layout.alignment: Qt.AlignLeft
 			color: Config._.style.activateLinux.fg
 			font.pointSize: 22
-			text: (Config._.owo ? "Actwivwate " : "Activate ") + Config._.activateLinux.name
+			textFormat: Text.PlainText
+			uiText: "Activate " + Config._.activateLinux.name
 		}
 
 		Text {
 			Layout.alignment: Qt.AlignLeft
 			color: Config._.style.activateLinux.fg
 			font.pointSize: 14
-			text: (Config._.owo ? "Gowo twu Swettwings twu actwivwate " : "Go to Settings to activate ") + Config._.activateLinux.name
+			textFormat: Text.PlainText
+			uiText: "Go to Settings to activate " + Config._.activateLinux.name
 		}
 	}
 }

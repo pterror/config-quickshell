@@ -67,7 +67,7 @@ DashboardWidget {
 
 					Text {
 						visible: titleInput.text.length === 0
-						text: "Event title…"
+						uiText: "Event title…"
 						color: titleInput.color
 						font.italic: true
 						font.family: Config._.font.family
@@ -155,7 +155,7 @@ DashboardWidget {
 				parent: events
 				anchors.centerIn: parent
 				visible: root.sortedEvents.length === 0
-				text: qsTr("No events")
+				uiText: qsTr("No events")
 			}
 
 			delegate: Rectangle {

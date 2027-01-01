@@ -58,7 +58,7 @@ Item {
 			passwordField.clear()
 			passwordField.forceActiveFocus()
 		} else {
-			message = qsTr("Open Advanced settings to configure this network’s authentication.")
+			message = Config.speak(qsTr("Open Advanced settings to configure this network’s authentication."))
 		}
 	}
 
@@ -132,7 +132,7 @@ Item {
 
 		RowLayout {
 			Layout.fillWidth: true
-			Text { text: qsTr("Wi-Fi"); font.bold: true }
+			Text { uiText: qsTr("Wi-Fi"); font.bold: true }
 			Switch {
 				visible: root.managed
 				Accessible.name: qsTr("Wi-Fi")
@@ -179,14 +179,14 @@ Item {
 			wrapMode: Text.Wrap
 			color: Config._.style.widget.fg
 			text: root.managed
-				? !Networking.wifiHardwareEnabled ? qsTr("Wi-Fi is blocked by hardware")
-				: !Networking.wifiEnabled ? qsTr("Wi-Fi is off")
-				: !root.wifi ? qsTr("No managed Wi-Fi adapter")
-				: Networking.connectivity === NetworkConnectivity.Portal ? qsTr("This network requires browser sign-in")
+				? !Networking.wifiHardwareEnabled ? Config.speak(qsTr("Wi-Fi is blocked by hardware"))
+				: !Networking.wifiEnabled ? Config.speak(qsTr("Wi-Fi is off"))
+				: !root.wifi ? Config.speak(qsTr("No managed Wi-Fi adapter"))
+				: Networking.connectivity === NetworkConnectivity.Portal ? Config.speak(qsTr("This network requires browser sign-in"))
 				: ""
-				: root.standalone ? !root.standalonePowered ? qsTr("Wi-Fi is off")
+				: root.standalone ? !root.standalonePowered ? Config.speak(qsTr("Wi-Fi is off"))
 				: [root.standalone.backend, root.standalone.interface].filter(Boolean).join(" · ")
-				: StandaloneWifi.diagnostic || qsTr("No supported Wi-Fi adapter found")
+				: StandaloneWifi.diagnostic || Config.speak(qsTr("No supported Wi-Fi adapter found"))
 		}
 
 		PanelButton {
@@ -216,12 +216,12 @@ Item {
 							color: Config._.style.widget.fg
 							textFormat: Text.PlainText
 							elide: Text.ElideRight
-							text: modelData.name + (modelData.connected ? qsTr(" · Connected")
-								: modelData.known ? qsTr(" · Saved") : "")
+							text: modelData.name + (modelData.connected ? Config.speak(qsTr(" · Connected"))
+								: modelData.known ? Config.speak(qsTr(" · Saved")) : "")
 						}
 						Text {
 							color: Config._.style.widget.fg
-							text: (modelData.security === WifiSecurityType.Open ? qsTr("Open") + " · " : "")
+							text: (modelData.security === WifiSecurityType.Open ? Config.speak(qsTr("Open")) + " · " : "")
 								+ Math.round(modelData.signalStrength * 100) + "%"
 						}
 						PanelButton {
@@ -237,7 +237,7 @@ Item {
 							visible: modelData.known
 							text: qsTr("Forget")
 							onClicked: {
-								forget.prompt = qsTr("Forget %1?").arg(modelData.name)
+								forget.prompt = Config.speak(qsTr("Forget %1?")).arg(modelData.name)
 								const network = modelData
 								forget.action = () => network?.forget()
 								forget.open()
@@ -254,7 +254,7 @@ Item {
 						Layout.fillWidth: true
 						Text {
 							Layout.fillWidth: true
-							text: modelData.ssid + (parent.connected ? qsTr(" · Connected") : qsTr(" · Saved"))
+							text: modelData.ssid + (parent.connected ? Config.speak(qsTr(" · Connected")) : Config.speak(qsTr(" · Saved")))
 							textFormat: Text.PlainText
 							elide: Text.ElideRight
 							color: Config._.style.widget.fg
@@ -268,7 +268,7 @@ Item {
 							text: qsTr("Forget")
 							enabled: !StandaloneWifi.busy
 							onClicked: {
-								forget.prompt = qsTr("Forget %1?").arg(modelData.ssid)
+								forget.prompt = Config.speak(qsTr("Forget %1?")).arg(modelData.ssid)
 								const id = modelData.id
 								const adapter = root.standalone.interface
 								forget.action = () => StandaloneWifi.run("forget", { id, interface: adapter })
@@ -323,7 +323,7 @@ Item {
 			LauncherField {
 				id: ssidField
 				Layout.fillWidth: true
-				placeholderText: qsTr("Network name")
+				placeholderText: Config.speak(qsTr("Network name"))
 				onAccepted: {
 					if (passwordField.visible) passwordField.forceActiveFocus()
 					else if (submit.enabled) submit.clicked()
@@ -346,7 +346,7 @@ Item {
 				Layout.fillWidth: true
 				echoMode: TextInput.Password
 				inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
-				placeholderText: qsTr("Password")
+				placeholderText: Config.speak(qsTr("Password"))
 				onAccepted: if (submit.enabled) submit.clicked()
 			}
 			PanelButton {
@@ -371,7 +371,7 @@ Item {
 		Text {
 			Layout.fillWidth: true
 			visible: text !== ""
-			text: StandaloneWifi.busy ? qsTr("Applying Wi-Fi changes…")
+			text: StandaloneWifi.busy ? Config.speak(qsTr("Applying Wi-Fi changes…"))
 				: StandaloneWifi.error || root.message || StandaloneWifi.notice
 			textFormat: Text.PlainText
 			wrapMode: Text.Wrap
@@ -381,7 +381,7 @@ Item {
 		Text {
 			Layout.fillWidth: true
 			visible: text !== ""
-			text: root.hotspotPassword ? qsTr("Hotspot password: %1").arg(root.hotspotPassword) : ""
+			text: root.hotspotPassword ? Config.speak(qsTr("Hotspot password: %1")).arg(root.hotspotPassword) : ""
 			color: Config._.style.widget.fg
 		}
 
@@ -392,7 +392,7 @@ Item {
 				elide: Text.ElideRight
 				color: Config._.style.widget.fg
 				textFormat: Text.PlainText
-				text: root.wired?.connected ? qsTr("Ethernet · %1").arg(root.wired.name)
+				text: root.wired?.connected ? Config.speak(qsTr("Ethernet · %1")).arg(root.wired.name)
 					: root.standalone?.ip || root.wifi?.name || ""
 			}
 			PanelButton {

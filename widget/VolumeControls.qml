@@ -39,7 +39,7 @@ Item {
 						widget: root.widget
 						widgetPart: "labels"
 						font.bold: true
-						text: channelControls.label
+						uiText: channelControls.label
 					}
 
 					WidgetText {
@@ -51,7 +51,7 @@ Item {
 						elide: Text.ElideRight
 						horizontalAlignment: Text.AlignRight
 						textFormat: Text.PlainText
-						text: channelControls.device || qsTr("Unavailable")
+						text: channelControls.device || Config.speak(qsTr("Unavailable"))
 					}
 				}
 

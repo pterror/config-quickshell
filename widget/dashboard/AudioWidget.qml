@@ -16,7 +16,7 @@ DashboardWidget {
 		font.family: Config._.font.family
 		font.pointSize: root.partSize("labels", root.configuredTextSize())
 		font.bold: true
-		text: qsTr("Microphone")
+		text: Config.speak(qsTr("Microphone"))
 	}
 
 	VolumeControls {

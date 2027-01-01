@@ -4,6 +4,8 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import qs
 import qs.component as UI
+import "../../library/Holidays.mjs" as Holidays
+import "../../library/Speech.mjs" as Speech
 
 // One setting: its label, whether the user chose it, a way back to the default, and its control.
 ColumnLayout {
@@ -29,7 +31,8 @@ ColumnLayout {
 	readonly property var followers: row.type === "color" ? catalog.followers(row.path) : []
 	readonly property bool narrow: availableWidth < 520
 	// Whether the control goes below the label.
-	readonly property bool stacked: narrow && row.type !== "toggle" && !(row.type === "color" && availableWidth >= 400)
+	readonly property bool stacked: ["holidays", "speechFormat", "alphabet"].includes(row.type)
+		|| (narrow && row.type !== "toggle" && !(row.type === "color" && availableWidth >= 400))
 
 	// A change that isn't saved yet.
 	property var _pending: null
@@ -121,7 +124,7 @@ ColumnLayout {
 
 				Label {
 					Layout.maximumWidth: Math.ceil(implicitWidth)
-					text: root.row.label
+					uiText: root.row.label
 					opacity: root.usable ? 1 : 0.6
 				}
 
@@ -132,18 +135,18 @@ ColumnLayout {
 
 			Hint {
 				visible: text !== ""
-				text: root.row.help ?? ""
+				uiText: root.row.help ?? ""
 			}
 
 			Hint {
 				visible: !!root.source
-				text: root.source ? qsTr("Follows %1").arg(root.source.group.title && !root.source.group.palette
+				uiText: root.source ? qsTr("Follows %1").arg(root.source.group.title && !root.source.group.palette
 					? qsTr("%1 › %2").arg(root.source.group.title).arg(root.source.label) : root.source.label) : ""
 			}
 
 			Hint {
 				visible: !!root.row.link
-				text: root.row.link?.label ?? ""
+				uiText: root.row.link?.label ?? ""
 				color: root.theme.accentFg
 				font.underline: true
 				activeFocusOnTab: true
@@ -172,7 +175,7 @@ ColumnLayout {
 				spacing: 4
 
 				Hint {
-					text: qsTr("Carries through to")
+					uiText: qsTr("Carries through to")
 				}
 
 				Repeater {
@@ -193,7 +196,7 @@ ColumnLayout {
 							visible: hover.hovered
 							delay: 300
 							popupType: QQC.Popup.Item
-							text: qsTr("%1 › %2").arg(follower.row?.group.title ?? "").arg(follower.row?.label ?? "")
+							text: Config.speak(qsTr("%1 › %2").arg(follower.row?.group.title ?? "").arg(follower.row?.label ?? ""))
 							contentItem: UI.Text { text: tip.text; theme: root.theme }
 							background: Rectangle {
 								radius: root.theme.widget.radius
@@ -223,6 +226,7 @@ ColumnLayout {
 					toggle: toggleControl, text: textControl, secret: textControl, number: numberControl,
 					optionalNumber: optionalNumberControl, choice: choiceControl, font: fontControl,
 					color: colorControl, path: pathControl, folders: foldersControl, patterns: patternsControl,
+					speechFormat: speechFormatControl, alphabet: alphabetControl, holidays: holidaysControl,
 				})[root.row.type] ?? null
 			}
 		}
@@ -265,7 +269,7 @@ ColumnLayout {
 		UI.LauncherField {
 			theme: root.theme
 			text: root.value ?? ""
-			placeholderText: root.row.placeholder ?? ""
+			placeholderText: Config.speak(root.row.placeholder ?? "")
 			echoMode: root.row.type === "secret" ? TextInput.Password : TextInput.Normal
 			Accessible.name: root.row.label
 			Accessible.description: root.row.help ?? ""
@@ -332,7 +336,7 @@ ColumnLayout {
 			UI.Text {
 				Layout.fillWidth: true
 				horizontalAlignment: root.narrow ? Text.AlignLeft : Text.AlignRight
-				text: root.row.switchLabel
+				uiText: root.row.switchLabel
 				wrapMode: Text.Wrap
 				theme: root.theme
 			}
@@ -367,6 +371,76 @@ ColumnLayout {
 	}
 
 	Component {
+		id: alphabetControl
+		ColumnLayout {
+			spacing: root.theme.widget.margins
+
+			UI.LauncherField {
+				id: glyphs
+				Layout.fillWidth: true
+				theme: root.theme
+				text: root.value ?? ""
+				placeholderText: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+				Accessible.name: root.row.label
+				onTextEdited: root.saveSoon(text)
+				onEditingFinished: root.saveNow()
+			}
+
+			Hint {
+				readonly property var preview: Speech.customAlphabet(glyphs.text)
+				textFormat: Text.PlainText
+				text: preview ? preview("Aa Bb Zz 0123456789")
+					: qsTr("%1 characters · Enter 26, 52 or 62.").arg(Speech.glyphs(glyphs.text).length)
+			}
+		}
+	}
+
+	Component {
+		id: speechFormatControl
+		ColumnLayout {
+			spacing: root.theme.widget.margins
+
+			RowLayout {
+				Layout.fillWidth: true
+
+				UI.LauncherField {
+					id: pattern
+					Layout.fillWidth: true
+					theme: root.theme
+					text: root.value ?? ""
+					placeholderText: "{text}"
+					Accessible.name: root.row.label
+					onTextEdited: root.saveSoon(text)
+					onEditingFinished: root.saveNow()
+				}
+
+				UI.ComboBox {
+					theme: root.theme
+					wheelEnabled: false
+					readonly property var tokens: ["text", ...Speech.tokens.map(style => style.value)]
+					model: tokens.map(name => "{" + name + "}")
+					displayText: Config.speak(qsTr("Insert token"))
+					currentIndex: -1
+					Accessible.name: qsTr("Insert token")
+					onActivated: index => {
+						const start = pattern.selectionStart
+						pattern.remove(start, pattern.selectionEnd)
+						pattern.insert(start, model[index])
+						pattern.forceActiveFocus()
+						root.save(pattern.text)
+					}
+				}
+			}
+
+			Hint {
+				text: Speech.format(qsTr("Good morning, you."), "custom", "", pattern.text,
+					Config._.greeter.letterCase, Config._.greeter.alphabet, Config._.greeter.glyphs)
+				textFormat: Text.PlainText
+			}
+		}
+	}
+
+	Component {
 		id: choiceControl
 		UI.ComboBox {
 			readonly property var choices: {
@@ -376,6 +450,7 @@ ColumnLayout {
 			}
 			theme: root.theme
 			wheelEnabled: false
+			styleLabels: typeof root.row.choices !== "string"
 			model: choices
 			textRole: "label"
 			valueRole: "value"
@@ -445,8 +520,104 @@ ColumnLayout {
 			folder: root.row.folder ?? false
 			asUrl: root.row.asUrl ?? false
 			nameFilters: root.row.filters ?? []
-			placeholderText: root.row.placeholder ?? ""
+			placeholderText: Config.speak(root.row.placeholder ?? "")
 			onPicked: path => root.save(path)
+		}
+	}
+
+	Component {
+		id: holidaysControl
+		ColumnLayout {
+			spacing: root.theme.panel.margins
+
+			Repeater {
+				model: root.value?.length ?? 0
+
+				ColumnLayout {
+					id: holiday
+					readonly property string speech: Config.speechStyle
+					required property int index
+					readonly property var entry: root.value[index]
+					readonly property string dateText: Holidays.dateFor(entry?.date, Config.holidayYear)
+					Layout.fillWidth: true
+					spacing: root.theme.widget.margins
+
+					function validDate(date: string): bool {
+						const full = date.length === 5 ? "2000-" + date : date
+						const [year, month, day] = full.split("-").map(Number)
+						return Qt.formatDate(new Date(year, month - 1, day), "yyyy-MM-dd") === full
+					}
+
+					RowLayout {
+						Layout.fillWidth: true
+						UI.LauncherField {
+							id: dateField
+							Layout.fillWidth: true
+							theme: root.theme
+							placeholderText: holiday.entry?.date?.years ? qsTr("No date this year") : qsTr("MM-DD or YYYY-MM-DD")
+							Accessible.name: qsTr("Holiday date")
+							text: holiday.dateText
+							onTextEdited: holiday.update()
+							onEditingFinished: root.saveNow()
+						}
+						UI.PanelButton {
+							theme: root.theme
+							text: qsTr("Remove")
+							Accessible.name: qsTr("Remove %1").arg(holiday.entry?.message ?? "")
+							onClicked: {
+								const entries = root.value.slice()
+								entries.splice(holiday.index, 1)
+								root.save(entries)
+							}
+						}
+					}
+					Hint {
+						visible: !holiday.validDate(dateField.text.trim()) && !holiday.entry?.date?.years
+						uiText: qsTr("Enter a date like 12-25 or 2027-12-25.")
+					}
+					UI.LauncherField {
+						id: messageField
+						Layout.fillWidth: true
+						theme: root.theme
+						placeholderText: Config.speak(qsTr("Greeting"))
+						Accessible.name: placeholderText
+						text: holiday.entry?.message ?? ""
+						onTextEdited: holiday.update()
+						onEditingFinished: root.saveNow()
+					}
+					UI.LauncherField {
+						id: styleField
+						visible: holiday.speech !== "plain"
+						Layout.fillWidth: true
+						theme: root.theme
+						placeholderText: Config.speak(messageField.text.trim()) || qsTr("Style override (optional)")
+						Accessible.name: qsTr("Override for %1").arg(holiday.speech)
+						text: holiday.entry?.[holiday.speech] ?? ""
+						onTextEdited: holiday.update()
+						onEditingFinished: root.saveNow()
+					}
+
+					function update() {
+						const entries = root.value.slice()
+						const updated = Object.assign({}, entry)
+						const date = dateField.text.trim()
+						if (date !== dateText) updated.date = date
+						updated.message = messageField.text.trim()
+						if (styleField.visible) {
+							if (styleField.text.trim()) updated[speech] = styleField.text.trim()
+							else delete updated[speech]
+						}
+						entries[index] = updated
+						root.saveSoon(entries)
+					}
+				}
+			}
+
+			UI.PanelButton {
+				theme: root.theme
+				text: qsTr("Add holiday")
+				onClicked: root.save([...root.value, { date: "", message: "" }])
+			}
 		}
 	}
 

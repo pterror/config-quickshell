@@ -107,13 +107,13 @@ DashboardWidget {
 			TimerButton {
 				widget: root
 				widgetPart: "buttons"
-				text: root.running ? "Pause" : "Start"
+				uiText: root.running ? "Pause" : "Start"
 				onClicked: root.running ? TimerStore.pauseTimer(root.instanceId) : TimerStore.startTimer(root.instanceId)
 			}
 			TimerButton {
 				widget: root
 				widgetPart: "buttons"
-				text: "Reset"
+				uiText: "Reset"
 				onClicked: TimerStore.resetTimer(root.instanceId)
 			}
 		}

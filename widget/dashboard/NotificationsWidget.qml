@@ -72,7 +72,7 @@ DashboardWidget {
 				widget: root
 				widgetPart: "label"
 				Layout.fillWidth: true
-				text: qsTr("Do not disturb")
+				uiText: qsTr("Do not disturb")
 				elide: Text.ElideRight
 
 				TapHandler { onTapped: NotificationStore.setDoNotDisturb(!NotificationStore.doNotDisturb) }
@@ -100,7 +100,7 @@ DashboardWidget {
 				widgetPart: "summaries"
 				anchors.centerIn: parent
 				visible: list.count === 0
-				text: qsTr("No notifications")
+				uiText: qsTr("No notifications")
 			}
 
 			delegate: Loader {
@@ -142,7 +142,7 @@ DashboardWidget {
 
 			ClearButton {
 				Layout.rightMargin: 6
-				toolTip: qsTr("Clear app")
+				toolTip: Config.speak(qsTr("Clear app"))
 				onClicked: NotificationStore.removeApp(group.app)
 			}
 		}
@@ -204,7 +204,7 @@ DashboardWidget {
 						}
 
 						ClearButton {
-							toolTip: qsTr("Clear")
+							toolTip: Config.speak(qsTr("Clear"))
 							onClicked: NotificationStore.removeEntry(card.entry.id)
 						}
 					}

@@ -75,7 +75,7 @@ Item {
 
 		RowLayout {
 			Layout.fillWidth: true
-			Text { text: root.focusedDevice ? qsTr("Bluetooth device") : qsTr("Bluetooth"); font.bold: true }
+			Text { uiText: root.focusedDevice ? qsTr("Bluetooth device") : qsTr("Bluetooth"); font.bold: true }
 			Switch {
 				visible: !root.focusedDevice && !!root.adapter
 				checkable: false
@@ -127,7 +127,7 @@ Item {
 			visible: !root.focusedDevice && text !== ""
 			wrapMode: Text.Wrap
 			color: Config._.style.widget.fg
-			text: !root.adapter ? qsTr("No Bluetooth adapter found")
+			uiText: !root.adapter ? qsTr("No Bluetooth adapter found")
 				: root.adapter.state === BluetoothAdapterState.Blocked ? qsTr("Bluetooth is blocked")
 				: !root.adapter.enabled ? qsTr("Bluetooth is off")
 				: root.inputStatus === "checking" ? qsTr("Checking input devices…")
@@ -172,12 +172,12 @@ Item {
 								color: Config._.style.widget.fg
 								opacity: 0.65
 								elide: Text.ElideRight
-								text: (modelData.pairing ? qsTr("Pairing…")
-									: modelData.state === BluetoothDeviceState.Connecting ? qsTr("Connecting…")
-									: modelData.state === BluetoothDeviceState.Disconnecting ? qsTr("Disconnecting…")
-									: modelData.connected ? qsTr("Connected")
-									: modelData.blocked ? qsTr("Blocked")
-									: modelData.paired ? qsTr("Paired") : qsTr("Nearby"))
+								text: (modelData.pairing ? Config.speak(qsTr("Pairing…"))
+									: modelData.state === BluetoothDeviceState.Connecting ? Config.speak(qsTr("Connecting…"))
+									: modelData.state === BluetoothDeviceState.Disconnecting ? Config.speak(qsTr("Disconnecting…"))
+									: modelData.connected ? Config.speak(qsTr("Connected"))
+									: modelData.blocked ? Config.speak(qsTr("Blocked"))
+									: modelData.paired ? Config.speak(qsTr("Paired")) : Config.speak(qsTr("Nearby")))
 									+ (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
 							}
 						}
@@ -249,7 +249,7 @@ Item {
 										text: qsTr("Forget…")
 										onClicked: {
 											deviceMenu.close()
-											forget.prompt = qsTr("Forget %1?").arg(modelData.name)
+											forget.prompt = Config.speak(qsTr("Forget %1?")).arg(modelData.name)
 											const device = modelData
 											forget.action = () => device?.forget()
 											forget.open()
@@ -276,7 +276,7 @@ Item {
 			visible: !root.focusedDevice
 			Text {
 				visible: !!root.adapter
-				text: qsTr("Discoverable")
+				uiText: qsTr("Discoverable")
 			}
 
 			Switch {
@@ -326,12 +326,12 @@ Item {
 		contentItem: ColumnLayout {
 			spacing: Config._.style.widget.margins
 
-			Text { text: qsTr("Rename device"); font.bold: true }
+			Text { uiText: qsTr("Rename device"); font.bold: true }
 
 			LauncherField {
 				id: aliasField
 				Layout.fillWidth: true
-				placeholderText: qsTr("Device name")
+				placeholderText: Config.speak(qsTr("Device name"))
 				onAccepted: rename.save()
 			}
 

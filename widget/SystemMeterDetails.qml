@@ -34,7 +34,7 @@ Item {
 		Text {
 			Layout.alignment: Qt.AlignLeft
 			font.bold: true
-			text: root.title
+			uiText: root.title
 		}
 
 		BarMeter {
@@ -48,7 +48,7 @@ Item {
 		Text {
 			Layout.alignment: Qt.AlignLeft
 			visible: root.ioWait
-			text: qsTr("CPU time spent waiting for I/O")
+			uiText: qsTr("CPU time spent waiting for I/O")
 		}
 
 		GridLayout {
@@ -56,17 +56,17 @@ Item {
 			visible: !root.ioWait
 			columns: 2
 
-			Text { Layout.alignment: Qt.AlignLeft; text: root.memory ? qsTr("Used") : qsTr("Idle") }
+			Text { Layout.alignment: Qt.AlignLeft; uiText: root.memory ? qsTr("Used") : qsTr("Idle") }
 			Text {
 				Layout.alignment: Qt.AlignRight
 				text: root.memory ? root.formatMemory(MemoryInfo.used) : root.formatPercent(root.idleFraction)
 			}
-			Text { Layout.alignment: Qt.AlignLeft; text: root.memory ? qsTr("Available") : qsTr("I/O wait") }
+			Text { Layout.alignment: Qt.AlignLeft; uiText: root.memory ? qsTr("Available") : qsTr("I/O wait") }
 			Text {
 				Layout.alignment: Qt.AlignRight
 				text: root.memory ? root.formatMemory(MemoryInfo.free) : root.formatPercent(CPUInfo.iowaitFraction)
 			}
-			Text { visible: root.memory; Layout.alignment: Qt.AlignLeft; text: qsTr("Total") }
+			Text { visible: root.memory; Layout.alignment: Qt.AlignLeft; uiText: qsTr("Total") }
 			Text { visible: root.memory; Layout.alignment: Qt.AlignRight; text: root.formatMemory(MemoryInfo.total) }
 		}
 	}

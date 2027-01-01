@@ -1,10 +1,12 @@
 import QtQuick
 import qs
+import qs.component as UI
 
 Rectangle {
 	id: root
 
 	property alias text: label.text
+	property alias uiText: label.uiText
 	property bool active: false
 	signal clicked()
 
@@ -15,7 +17,7 @@ Rectangle {
 	border.color: Config._.style.button.outline
 	border.width: Config._.style.button.border
 
-	Text {
+	UI.Text {
 		id: label
 		anchors.centerIn: parent
 		color: Config._.style.button.fg

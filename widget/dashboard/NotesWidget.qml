@@ -115,7 +115,7 @@ DashboardWidget {
 			Item { Layout.fillWidth: true }
 
 			Text {
-				text: "+ note"
+				uiText: "+ note"
 				color: addArea.containsMouse ? Config._.style.panel.accent : Config._.style.panel.fg
 				font.family: Config._.font.family
 				font.pointSize: root.configuredTextSize()
@@ -144,7 +144,7 @@ DashboardWidget {
 				parent: scroll
 				anchors.centerIn: parent
 				visible: noteModel.count === 0
-				text: qsTr("No notes")
+				uiText: qsTr("No notes")
 			}
 
 			function showCursor(editor: Item) {

@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import Quickshell
 import qs
+import qs.component as UI
 import qs.io
 import qs.io.search
 
@@ -93,7 +94,7 @@ ColumnLayout {
 			id: query
 			Layout.fillWidth: true
 			focus: root.focusOnOpen
-			placeholderText: qsTr("Search")
+			placeholderText: Config.speak(qsTr("Search"))
 
 			onTextChanged: Qt.callLater(root.resetSelection)
 			onAccepted: root.run(list.currentIndex)
@@ -117,7 +118,7 @@ ColumnLayout {
 			maxSize: Config._.style.iconButton.size
 			Layout.preferredWidth: size
 			Layout.preferredHeight: size
-			toolTip: qsTr("Settings (Ctrl+,)")
+			toolTip: Config.speak(qsTr("Settings (Ctrl+,)"))
 			Accessible.name: qsTr("Launcher settings")
 			onClicked: root.openSettings()
 		}
@@ -139,10 +140,10 @@ ColumnLayout {
 			palette.mid: root.theme.primaryFg
 		}
 
-		Text {
+		UI.Text {
 			anchors.centerIn: parent
 			visible: list.count === 0
-			text: query.text.trim() ? qsTr("No results") : qsTr("No applications found")
+			uiText: query.text.trim() ? qsTr("No results") : qsTr("No applications found")
 			color: root.theme.primaryFg
 			font.family: Config._.font.family
 		}
@@ -227,9 +228,9 @@ ColumnLayout {
 					}
 				}
 
-				Text {
+				UI.Text {
 					visible: query.text.trim().length > 0
-					text: row.result.source ?? ""
+					uiText: row.result.source ?? ""
 						textFormat: Text.PlainText
 					color: root.theme.primaryFg
 					font.family: Config._.font.family

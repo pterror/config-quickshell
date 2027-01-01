@@ -233,7 +233,7 @@ Item {
 
 						Text {
 							id: pickerLabel
-							text: window.pickerOpen ? qsTr("Close widget list") : qsTr("Add widgets")
+							uiText: window.pickerOpen ? qsTr("Close widget list") : qsTr("Add widgets")
 						}
 					}
 
@@ -338,7 +338,7 @@ Item {
 							UI.Text {
 								Layout.fillWidth: true
 								Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-								text: settingsLoader.item?.title
+								uiText: settingsLoader.item?.title
 									?? qsTr("%1 settings").arg(Config.widgetDefinition(settingsPopup.widget?.widgetType ?? "")?.label ?? "")
 								font.bold: true
 								elide: Text.ElideRight
@@ -350,7 +350,7 @@ Item {
 								maxSize: 14
 								Layout.preferredWidth: size
 								Layout.preferredHeight: size
-								toolTip: qsTr("Close settings")
+								toolTip: Config.speak(qsTr("Close settings"))
 								Accessible.name: toolTip
 								onClicked: settingsPopup.close()
 							}

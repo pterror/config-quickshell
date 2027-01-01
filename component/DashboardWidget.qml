@@ -483,13 +483,14 @@ Item {
 			border.width: Config._.style.widget.border
 		}
 
-		Text {
+		UI.Text {
+			anchors.margins: 0
 			anchors.left: parent.left
 			anchors.leftMargin: 8
 			anchors.right: actions.left
 			anchors.verticalCenter: parent.verticalCenter
 			readonly property string label: Config.widgetDefinition(root.widgetType)?.label ?? root.widgetType
-			text: root.editing ? qsTr("Editing %1").arg(label.toLowerCase()) : label
+			uiText: root.editing ? qsTr("Editing %1").arg(label.toLowerCase()) : label
 			color: Config._.style.panel.fg
 			font.family: Config._.font.family
 			font.pointSize: Config._.style.widget.fontSize
@@ -532,7 +533,7 @@ Item {
 					source: Config.iconUrl("flat/settings.svg")
 					size: settingsAnchor.width
 					maxSize: 16
-					toolTip: qsTr("Widget settings")
+					toolTip: Config.speak(qsTr("Widget settings"))
 					Accessible.name: toolTip
 					onClicked: root.openSettings()
 				}
@@ -542,7 +543,7 @@ Item {
 				source: Config.iconUrl("flat/close.svg")
 				size: editBar.height
 				maxSize: 14
-				toolTip: qsTr("Remove widget")
+				toolTip: Config.speak(qsTr("Remove widget"))
 				Accessible.name: toolTip
 				onClicked: root.editor ? root.editor.removeWidgets([root.instanceId]) : Config.removeWidgetInstance(root.instanceId)
 			}

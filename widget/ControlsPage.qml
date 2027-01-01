@@ -1,4 +1,5 @@
 import QtQuick
+import qs
 import QtQuick.Layouts
 import qs.component
 import qs.component as UI
@@ -54,7 +55,7 @@ Item {
 
 			Label {
 				Layout.fillWidth: true
-				text: card.name
+				uiText: card.name
 				font.bold: true
 				elide: Text.ElideRight
 			}
@@ -63,7 +64,7 @@ Item {
 				visible: card.fellBack
 				Layout.fillWidth: true
 				wrapMode: Text.Wrap
-				text: qsTr("Didn't load, so this is the plain one. The log says why.")
+				uiText: qsTr("Didn't load, so this is the plain one. The log says why.")
 			}
 
 			Item {
@@ -88,7 +89,7 @@ Item {
 				Layout.preferredHeight: 4 * metrics.lineSpacing
 				verticalAlignment: Text.AlignTop
 				opacity: 0.75
-				text: card._log.join("\n") || qsTr("Nothing reported yet")
+				text: card._log.join("\n") || Config.speak(qsTr("Nothing reported yet"))
 
 				FontMetrics { id: metrics; font: log.font }
 			}
@@ -101,7 +102,7 @@ Item {
 		spacing: root.theme.style.panel.margins
 
 		RowLayout {
-			Label { text: qsTr("Range of the values") }
+			Label { uiText: qsTr("Range of the values") }
 			UI.ComboBox {
 				id: ranges
 				theme: root.theme.style

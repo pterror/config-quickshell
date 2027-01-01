@@ -15,7 +15,7 @@ Item {
 	ColumnLayout {
 		anchors.fill: parent
 
-		Text { text: qsTr("Saved connections"); color: Config._.style.panel.fg; font.bold: true }
+		Text { uiText: qsTr("Saved connections"); color: Config._.style.panel.fg; font.bold: true }
 
 		QQC.ScrollView {
 			Layout.fillWidth: true
@@ -43,7 +43,7 @@ Item {
 						}
 						Text {
 							color: Config._.style.widget.fg
-							text: modelData.type === "wifi" ? qsTr("Wi-Fi")
+							uiText: modelData.type === "wifi" ? qsTr("Wi-Fi")
 								: modelData.type === "ethernet" ? qsTr("Ethernet")
 								: modelData.type === "wireguard" ? qsTr("WireGuard") : qsTr("VPN")
 						}
@@ -85,7 +85,7 @@ Item {
 										onClicked: {
 											menu.close()
 											const uuid = modelData.id
-											forget.prompt = qsTr("Forget %1?").arg(modelData.name)
+											forget.prompt = Config.speak(qsTr("Forget %1?")).arg(modelData.name)
 											forget.action = () => profiles.change(["connection", "delete", "uuid", uuid])
 											forget.open()
 										}
@@ -98,7 +98,7 @@ Item {
 				Text {
 					Layout.fillWidth: true
 					visible: profiles.profiles.length === 0
-					text: qsTr("No saved connections")
+					uiText: qsTr("No saved connections")
 					color: Config._.style.widget.fg
 				}
 			}

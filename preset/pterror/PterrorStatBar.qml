@@ -88,7 +88,7 @@ PanelWindow {
 
 			HoverItem {
 				visible: Compositor.isHyprland || Compositor.isI3
-				toolTip: Compositor.focusedWorkspace ? qsTr("Workspace %1").arg(Compositor.focusedWorkspace.name) : ""
+				toolTip: Compositor.focusedWorkspace ? Config.speak(qsTr("Workspace %1")).arg(Compositor.focusedWorkspace.name) : ""
 				onClicked: Config._.workspacesOverview.visible = !Config._.workspacesOverview.visible
 				Row {
 					id: workspaceRow

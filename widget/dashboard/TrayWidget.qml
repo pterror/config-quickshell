@@ -32,7 +32,7 @@ DashboardWidget {
 		widget: root
 		anchors.centerIn: parent
 		visible: SystemTray.items.values.length === 0
-		text: qsTr("No tray items")
+		uiText: qsTr("No tray items")
 	}
 
 	Flickable {

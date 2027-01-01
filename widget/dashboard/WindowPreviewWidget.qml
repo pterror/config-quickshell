@@ -84,7 +84,7 @@ DashboardWidget {
 			widgetPart: "title"
 			Layout.fillWidth: true
 			visible: !!root.target && (root.settings.showTitle ?? true)
-			text: root.target?.title || root.target?.app || qsTr("Window preview")
+			text: root.target?.title || root.target?.app || Config.speak(qsTr("Window preview"))
 			textFormat: Text.PlainText
 			elide: Text.ElideRight
 		}
@@ -107,7 +107,7 @@ DashboardWidget {
 					widgetPart: "message"
 					anchors.centerIn: parent
 					visible: !parent.hasContent
-					text: root.target ? qsTr("Preview unavailable") : root.emptyMessage
+					uiText: root.target ? qsTr("Preview unavailable") : root.emptyMessage
 					width: parent.width
 					wrapMode: Text.WordWrap
 					horizontalAlignment: Text.AlignHCenter

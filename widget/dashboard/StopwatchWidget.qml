@@ -86,20 +86,20 @@ DashboardWidget {
 			StopwatchButton {
 				widget: root
 				widgetPart: "buttons"
-				text: root.running ? "Stop" : "Start"
+				uiText: root.running ? "Stop" : "Start"
 				onClicked: root.running ? TimerStore.stopStopwatch(root.instanceId) : TimerStore.startStopwatch(root.instanceId)
 			}
 			StopwatchButton {
 				widget: root
 				widgetPart: "buttons"
-				text: "Lap"
+				uiText: "Lap"
 				enabled: root.running
 				onClicked: TimerStore.lapStopwatch(root.instanceId)
 			}
 			StopwatchButton {
 				widget: root
 				widgetPart: "buttons"
-				text: "Reset"
+				uiText: "Reset"
 				enabled: !root.running
 				onClicked: root.reset()
 			}

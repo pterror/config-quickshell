@@ -152,6 +152,7 @@ Rectangle {
 				PanelButton {
 					required property var modelData
 					width: Math.min(implicitWidth, actions.width)
+					styleLabel: false
 					text: NotificationText.singleLine(modelData.text, 60)
 					onClicked: modelData.invoke()
 				}
@@ -168,7 +169,7 @@ Rectangle {
 				Layout.fillWidth: true
 				// The field draws this as rich text if it looks like it, which could load remote images.
 				placeholderText: NotificationText.singleLine(root.notification.inlineReplyPlaceholder, 60).replace(/</g, "")
-					|| qsTr("Reply")
+					|| Config.speak(qsTr("Reply"))
 				onAccepted: root.sendReply()
 				Keys.onEscapePressed: root.replying = false
 			}

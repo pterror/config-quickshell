@@ -107,7 +107,7 @@ Variants {
 									horizontalCenter: parent.horizontalCenter
 								}
 
-								text: modelData.text
+								uiText: modelData.text
 								font.pointSize: 20
 								color: "white"
 							}

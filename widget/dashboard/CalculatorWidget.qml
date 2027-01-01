@@ -203,7 +203,7 @@ DashboardWidget {
 			Layout.fillWidth: true
 
 			CalculatorToggle {
-				text: root.scientific ? "basic" : "scientific"
+				uiText: root.scientific ? "basic" : "scientific"
 				active: root.scientific
 				onClicked: root.scientific = !root.scientific
 			}

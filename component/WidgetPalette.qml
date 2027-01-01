@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../library/Widgets.mjs" as Widgets
 import qs
+import qs.component as UI
 
 Item {
 	id: root
@@ -24,7 +25,7 @@ Item {
 		const words = search.text.trim().toLowerCase().split(/\s+/)
 		return Object.entries(Config.widgetRegistry)
 			.filter(([type, definition]) => {
-				const terms = (definition.label + " " + (definition.keywords ?? "")).toLowerCase()
+				const terms = (definition.label + " " + Config.speak(definition.label) + " " + (definition.keywords ?? "")).toLowerCase()
 				return !definition.internal && !definition.retired && !root.excludedWidgetTypes.includes(type)
 					&& words.every(word => terms.includes(word))
 			})
@@ -58,7 +59,7 @@ Item {
 		LauncherField {
 			id: search
 			Layout.fillWidth: true
-			placeholderText: qsTr("Search widgets")
+			placeholderText: Config.speak(qsTr("Search widgets"))
 			Accessible.name: placeholderText
 			onTextChanged: flick.contentY = 0
 			onAccepted: if (root.availableWidgets.length === 1) root.addWidget(root.availableWidgets[0][0])
@@ -104,8 +105,8 @@ Item {
 
 							onClicked: root.addWidget(modelData[0])
 
-							contentItem: Text {
-								text: addButton.text
+							contentItem: UI.Text {
+								uiText: addButton.text
 								color: Config._.style.widget.fg
 								font.family: Config._.font.family
 								font.pointSize: Config._.style.widget.fontSize
@@ -130,10 +131,10 @@ Item {
 					}
 				}
 
-				Text {
+				UI.Text {
 					visible: root.availableWidgets.length === 0
 					Layout.fillWidth: true
-					text: qsTr("No matching widgets")
+					uiText: qsTr("No matching widgets")
 					color: Config._.style.widget.fg
 					horizontalAlignment: Text.AlignHCenter
 				}

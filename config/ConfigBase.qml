@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
+import "../library/Holidays.mjs" as Holidays
+import "../library/Speech.mjs" as Speech
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import qs.io
@@ -16,6 +19,13 @@ Singleton {
 	property int _WIDGET_GRID_SPACING: 16
 	readonly property int widgetHeaderHeight: 28
 	readonly property int widgetResizeGutterHeight: 16
+
+	// Apply speech at display time so stored values, lookups and input stay literal.
+	readonly property string speechStyle: root.greeter.speech
+	function speak(message: string, override = ""): string {
+		return Speech.format(message, speechStyle, override, root.greeter.speechFormat,
+			root.greeter.letterCase, root.greeter.alphabet, root.greeter.glyphs, config.holidayYear)
+	}
 
 	// Why config.json can't be used, or "". Changes apply but aren't saved until it's fixed.
 	readonly property alias fileError: store.fileError
@@ -397,6 +407,32 @@ Singleton {
 		property var compositor: Compositor
 	}
 
+	FileView {
+		id: holidayFile
+		path: config.url("data/holidays.json")
+		blockLoading: true
+	}
+	readonly property var holidayData: JSON.parse(holidayFile.text() || '{"regions": {}, "events": [], "zones": {}}')
+	readonly property int holidayYear: Time.time.getFullYear()
+	// A zone can also identify the state when the locale only gives us a country.
+	property string _zone: (Quickshell.env("TZ") || "").replace(/^:/, "")
+	readonly property string automaticHolidayRegion: Holidays.region(dateLocale.name, _zone, holidayData)
+	readonly property string holidayRegion: root.greeter.region || automaticHolidayRegion
+	readonly property var _holidayDefaults: Holidays.defaults(holidayRegion, holidayData, holidayYear)
+	on_HolidayDefaultsChanged: Qt.callLater(_updateHolidays)
+
+	function _updateHolidays() {
+		store.addDefaults("greeter", { holidays: _holidayDefaults })
+	}
+
+	Process {
+		command: ["readlink", "-f", "/etc/localtime"]
+		Component.onCompleted: running = !config._zone
+		stdout: StdioCollector {
+			onStreamFinished: config._zone = text.trim().split("/zoneinfo/").pop()
+		}
+	}
+
 	SettingsStore {
 		id: store
 		settings: root
@@ -430,7 +466,10 @@ Singleton {
 	readonly property QtObject _: QtObject {
 		id: root
 		property string name: "you"
-		property bool owo: false
+		property var greeter: ({
+			speech: "plain", speechFormat: "✦ {text} ✦", letterCase: "original",
+			alphabet: "normal", glyphs: "", region: "", holidays: [],
+		})
 		property bool widgetsAcrossAllScreens: false
 		// Lower default alpha for a glassmorphism feel: panels read as translucent
 		// tinted glass rather than solid cards. Compositor-side blur (hyprland.conf
@@ -459,7 +498,7 @@ Singleton {
 		}
 
 		property QtObject activateLinux: QtObject {
-			property string name: (root.owo ? "Linuwux" : "Linux")
+			property string name: "Linux"
 		}
 
 		property QtObject network: QtObject {

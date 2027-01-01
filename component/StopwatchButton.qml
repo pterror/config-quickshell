@@ -5,6 +5,7 @@ Rectangle {
 	id: root
 
 	property alias text: label.text
+	property alias uiText: label.uiText
 	property alias widget: label.widget
 	property alias widgetPart: label.widgetPart
 	property alias defaultSize: label.defaultSize

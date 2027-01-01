@@ -41,7 +41,7 @@ DashboardWidget {
 			visible: root.settings.showCpu ?? true
 			source: Config.iconUrl("flat/cpu.svg")
 			fraction: CPUInfo.activeSec / (CPUInfo.totalSec || 1)
-			text: qsTr("CPU · %1%").arg(Math.floor(fillFraction * 100))
+			uiText: qsTr("CPU · %1%").arg(Math.floor(fillFraction * 100))
 		}
 
 		Meter {
@@ -50,7 +50,7 @@ DashboardWidget {
 			visible: root.settings.showIo === true
 			source: Config.iconUrl("flat/disk_io.svg")
 			fraction: CPUInfo.iowaitFraction
-			text: qsTr("I/O wait · %1%").arg(Math.floor(fillFraction * 100))
+			uiText: qsTr("I/O wait · %1%").arg(Math.floor(fillFraction * 100))
 		}
 
 		Meter {
@@ -59,7 +59,7 @@ DashboardWidget {
 			visible: root.settings.showMemory ?? true
 			source: Config.iconUrl("flat/memory.svg")
 			fraction: MemoryInfo.used / (MemoryInfo.total || 1)
-			text: qsTr("Memory · %1%").arg(Math.floor(fillFraction * 100))
+			uiText: qsTr("Memory · %1%").arg(Math.floor(fillFraction * 100))
 		}
 
 		WidgetText {
@@ -67,7 +67,7 @@ DashboardWidget {
 			widgetPart: "message"
 			Layout.fillWidth: true
 			visible: root.settings.showCpu === false && root.settings.showMemory === false && root.settings.showIo !== true
-			text: qsTr("Enable a reading in settings")
+			uiText: qsTr("Enable a reading in settings")
 		}
 	}
 }

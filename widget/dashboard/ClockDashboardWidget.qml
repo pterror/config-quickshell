@@ -353,7 +353,7 @@ DashboardWidget {
 		HoverIcon {
 			source: Config.iconUrl("flat/add.svg")
 			maxSize: 14
-			toolTip: qsTr("Add a line")
+			toolTip: Config.speak(qsTr("Add a line"))
 			Accessible.name: toolTip
 			onClicked: {
 				root.editor.startEditing(root)

@@ -178,7 +178,7 @@ PanelWindow {
 					required property string modelData
 					readonly property bool cpu: modelData === "cpu"
 					readonly property bool ioWait: modelData === "io"
-					toolTip: cpu ? qsTr("CPU usage") : ioWait ? qsTr("I/O wait") : qsTr("Memory usage")
+					toolTip: Config.speak(cpu ? qsTr("CPU usage") : ioWait ? qsTr("I/O wait") : qsTr("Memory usage"))
 					Accessible.name: qsTr("%1 %2").arg(toolTip).arg(meterReading.text)
 					panel: Component {
 						SystemMeterDetails {
@@ -234,7 +234,7 @@ PanelWindow {
 					elide: Text.ElideRight
 					textFormat: Text.PlainText
 					text: [root.player?.trackTitle, root.player?.trackArtist].filter(Boolean).join(" · ")
-						|| root.player?.identity || qsTr("Media")
+						|| root.player?.identity || Config.speak(qsTr("Media"))
 				}
 			}
 		}
@@ -266,7 +266,7 @@ PanelWindow {
 					readonly property bool microphone: modelData
 					readonly property real volume: microphone ? root.audio.micVolume : root.audio.volume
 					readonly property string deviceName: (microphone ? root.audio.micName : root.audio.name) ?? ""
-					toolTip: microphone ? qsTr("Microphone volume") : qsTr("Output volume")
+					toolTip: Config.speak(microphone ? qsTr("Microphone volume") : qsTr("Output volume"))
 					Accessible.name: qsTr("%1 %2").arg(toolTip).arg(reading.text)
 					panel: Component { VolumeControls { channel: meter.microphone ? "input" : "output" } }
 
@@ -310,7 +310,7 @@ PanelWindow {
 				activeButton: root.popupButton
 				onPanelRequested: (button, panel) => root.togglePanel(button, panel)
 				Accessible.name: qsTr("Network settings")
-				toolTip: NetworkManager.accessPoint?.name || StandaloneWifi.currentName || NetworkManager.network || qsTr("Network settings")
+				toolTip: NetworkManager.accessPoint?.name || StandaloneWifi.currentName || NetworkManager.network || Config.speak(qsTr("Network settings"))
 				panel: Component { NetworkPanel {} }
 
 				BarMeter {
@@ -332,8 +332,8 @@ PanelWindow {
 				activeButton: root.popupButton
 				onPanelRequested: (button, panel) => root.togglePanel(button, panel)
 				Accessible.name: qsTr("Notifications")
-				toolTip: [NotificationStore.unreadCount ? qsTr("%1 unread").arg(NotificationStore.unreadCount) : qsTr("Notifications"),
-					NotificationStore.doNotDisturb ? qsTr("Do not disturb is on") : ""].filter(Boolean).join(" · ")
+				toolTip: Config.speak([NotificationStore.unreadCount ? qsTr("%1 unread").arg(NotificationStore.unreadCount) : qsTr("Notifications"),
+					NotificationStore.doNotDisturb ? qsTr("Do not disturb is on") : ""].filter(Boolean).join(" · "))
 				panel: Component {
 					NotificationsWidget {
 						x: 0

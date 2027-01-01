@@ -91,7 +91,7 @@ UI.DashboardWidget {
 		UI.HoverIcon {
 			source: Config.iconUrl(root.choosing ? "flat/close.svg" : "flat/add.svg")
 			maxSize: 14
-			toolTip: root.choosing ? qsTr("Done choosing workspaces") : qsTr("Choose workspaces")
+			toolTip: Config.speak(root.choosing ? qsTr("Done choosing workspaces") : qsTr("Choose workspaces"))
 			Accessible.name: toolTip
 			onClicked: root.choosing = !root.choosing
 		}
@@ -102,7 +102,7 @@ UI.DashboardWidget {
 		widgetPart: "message"
 		anchors.centerIn: parent
 		visible: !root.choosing && !root.workspaces.length
-		text: root.currentOnly || root.selected === null ? qsTr("No workspaces available") : qsTr("Choose workspaces with +")
+		uiText: root.currentOnly || root.selected === null ? qsTr("No workspaces available") : qsTr("Choose workspaces with +")
 	}
 
 	QQC.ScrollView {
@@ -210,7 +210,7 @@ UI.DashboardWidget {
 								Layout.preferredHeight: size
 								source: Config.iconUrl("flat/close.svg")
 								maxSize: 14
-								toolTip: qsTr("Remove workspace %1").arg(preview.workspaceName)
+								toolTip: Config.speak(qsTr("Remove workspace %1")).arg(preview.workspaceName)
 								Accessible.name: toolTip
 								onClicked: root.toggleWorkspace(preview.workspaceName)
 							}
@@ -245,7 +245,7 @@ UI.DashboardWidget {
 
 			Item { Layout.fillWidth: true }
 
-			UI.Text { text: qsTr("Live") }
+			UI.Text { uiText: qsTr("Live") }
 
 			UI.Switch {
 				checkable: false
@@ -261,7 +261,7 @@ UI.DashboardWidget {
 			UI.LauncherField {
 				id: workspaceInput
 				Layout.fillWidth: true
-				placeholderText: qsTr("Workspace name or number")
+				placeholderText: Config.speak(qsTr("Workspace name or number"))
 				Accessible.name: placeholderText
 
 				function add() {

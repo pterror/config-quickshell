@@ -7,6 +7,7 @@ QQC.Button {
 	id: root
 
 	property var theme: Config._.style
+	property bool styleLabel: true
 	leftPadding: theme.button.margins * 2
 	rightPadding: leftPadding
 	topPadding: theme.button.margins
@@ -17,7 +18,8 @@ QQC.Button {
 	opacity: enabled ? 1 : 0.5
 
 	contentItem: Text {
-		text: root.text
+		uiText: root.text
+		styleLabel: root.styleLabel && /[a-z]/i.test(root.text)
 		textFormat: Text.PlainText
 		elide: Text.ElideRight
 		theme: root.theme

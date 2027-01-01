@@ -23,7 +23,7 @@ DashboardWidget {
 			widgetPart: "title"
 			defaultColor: Config._.style.panel.fg
 			Layout.fillWidth: true
-			text: root.player?.trackTitle || qsTr("No media playing")
+			text: root.player?.trackTitle || Config.speak(qsTr("No media playing"))
 			font.bold: true
 			textFormat: Text.PlainText
 			elide: Text.ElideRight

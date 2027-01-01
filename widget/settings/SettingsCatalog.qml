@@ -5,13 +5,15 @@ import Quickshell.Io
 import qs
 import qs.io
 import qs.io.search
+import "../../library/Holidays.mjs" as Holidays
+import "../../library/Speech.mjs" as Speech
 
 // Describes every setting in the settings window: where it is, what to call it, and which control
 // edits it. A setting that nothing in the shell reads is left out until something does.
 //
 // A section holds groups, and a group holds rows. A row has:
 //   path      the setting, as Config takes it
-//   type      toggle, text, secret, number, optionalNumber, choice, font, color, path, folders,
+//   type      toggle, text, alphabet, speechFormat, holidays, secret, number, optionalNumber, choice, font, color, path, folders,
 //             or patterns
 //   label, help, keywords
 //   choices   for a choice, a list of { label, value } or the name of a list below
@@ -112,8 +114,15 @@ QtObject {
 		for (const section of sections) {
 			for (const group of section.groups) {
 				const found = group.rows.filter(row => {
-					const terms = [row.label, row.help, row.keywords, row.id, group.title, section.label].join(" ").toLowerCase()
-					return words.every(word => terms.includes(word))
+					const terms = [row.label, row.help, row.keywords, row.id, group.title, section.label,
+						Config.speak(row.label), Config.speak(group.title ?? ""), Config.speak(section.label)].join(" ").toLowerCase()
+					const extra = words.filter(word => !terms.includes(word))
+					if (!extra.length) return true
+					const options = typeof row.choices === "string" ? root[row.choices] : row.choices
+					return options?.some(option => {
+						const text = (option.label + " " + option.value).toLowerCase()
+						return extra.every(word => text.includes(word))
+					}) ?? false
 				})
 				if (!found.length) continue
 				matches.push({
@@ -133,6 +142,12 @@ QtObject {
 		label: qsTr("%1 (%2 × %3)").arg(screen.name).arg(screen.width).arg(screen.height),
 		value: screen.name,
 	}))
+
+	readonly property var holidayRegions: [
+		{ label: qsTr("Automatic (%1)").arg(Config.holidayData.regions[Config.automaticHolidayRegion]?.[0] ?? qsTr("global")), value: "" },
+		{ label: qsTr("Global"), value: "global" },
+		...Holidays.choices(Config.holidayData),
+	]
 
 	readonly property var dateLocales: [{ label: qsTr("The system's"), value: "" }].concat([
 		"ar_EG", "bg_BG", "ca_ES", "cs_CZ", "da_DK", "de_AT", "de_CH", "de_DE", "el_GR", "en_AU", "en_CA", "en_GB",
@@ -187,11 +202,35 @@ QtObject {
 	}
 
 	readonly property var _general: _section("general", qsTr("General"), [
-		{ title: qsTr("Greeting"), rows: [
+		{ title: qsTr("Shell text"), rows: [
 			{ path: "name", type: "text", label: qsTr("Your name"), help: qsTr("Used in the greeting on the desktop.") },
 			{ path: "activateLinux.name", type: "text", label: qsTr("System name"),
 				help: qsTr("The name in the “Activate” message in the corner of the desktop."), keywords: "watermark linux" },
-			{ path: "owo", type: "toggle", label: qsTr("Owo-speak"), help: qsTr("Wwites the gweeting and the “Activate” message wike this.") },
+			{ path: "greeter.speech", type: "choice", label: qsTr("Speech style"),
+				choices: Speech.voices(Config.speechStyle).map(style => ({ value: style.value, label: style.label })),
+				help: qsTr("Changes labels, buttons, hints and greetings throughout the shell. Choose Plain for the original wording."),
+				keywords: "speech anime dere uwu ermagherd royal decree accents phonetic spelling stammer Hiberno-English patwa jamaica African American Vernacular English AAE" },
+			{ path: "greeter.letterCase", type: "choice", label: qsTr("Letter case"),
+				choices: Speech.cases.map(item => ({ value: item.value, label: item.label })),
+				help: qsTr("Applied after the speech style. Choose Uppercase for classic LOLCAT or Ermahgerd."),
+				keywords: "capital letters upper lower alternating" },
+			{ path: "greeter.alphabet", type: "choice", label: qsTr("Unicode alphabet"),
+				choices: Speech.alphabets.map(item => ({ value: item.value, label: item.transform ? item.label + " · " + item.transform("Aa 09") : item.label })),
+				help: qsTr("Applied after letter case. Pick Original to restore ordinary letters and digits."),
+				keywords: "glyphs fancy font fullwidth" },
+			{ path: "greeter.glyphs", type: "alphabet", label: qsTr("Custom alphabet"),
+				help: qsTr("Choose Custom alphabet above. Paste 26 characters for both cases, 52 for A–Z then a–z, or 62 to include 0–9 at the end."),
+				keywords: "unicode mapping letters digits" },
+			{ path: "greeter.speechFormat", type: "speechFormat", label: qsTr("Custom format"),
+				help: qsTr("Choose Custom above to apply it. Use {text} for the original, {upper} for capitals or {lolcat|upper} to combine styles. You can use more than one token."),
+				keywords: "format template pattern prefix suffix catchphrase" },
+		] },
+		{ title: qsTr("Holiday greetings"), collapsed: true, rows: [
+			{ path: "greeter.region", type: "choice", choices: "holidayRegions", label: qsTr("Holiday region"),
+				help: qsTr("Automatic uses the date locale and local time zone. If you’ve edited the list, reset Dates and messages to load the selected region’s defaults."),
+				keywords: "country state province territory calendar" },
+			{ path: "greeter.holidays", type: "holidays", label: qsTr("Dates and messages"),
+				help: qsTr("Moving holidays show this year’s date. Use MM-DD for a yearly greeting or YYYY-MM-DD for a single date. Leave the style override blank to use the generated text.") },
 		] },
 		{ title: qsTr("Screens and widgets"), rows: [
 			{ path: "screens.primary", type: "choice", choices: "screens", label: qsTr("Main screen"),

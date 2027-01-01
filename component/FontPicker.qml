@@ -76,7 +76,7 @@ QQC.AbstractButton {
 				id: filter
 				theme: root.theme
 				Layout.fillWidth: true
-				placeholderText: qsTr("Search fonts")
+				placeholderText: Config.speak(qsTr("Search fonts"))
 				Accessible.name: placeholderText
 				onTextEdited: list.currentIndex = list.count ? 0 : -1
 				onAccepted: popup.choose(list.currentIndex)
