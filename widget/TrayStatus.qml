@@ -26,6 +26,8 @@ RowLayout {
 			required property var modelData
 			source: modelData.icon
 			size: root.iconSize
+			// Any other color would be painted over the whole icon, in place of the program's own.
+			icon.color: "transparent"
 			toolTip: menuLoader.active ? undefined : modelData.tooltipTitle || modelData.title || modelData.id
 			toolTipPopupType: root.menuArea ? Popup.Item : Popup.Window
 			Accessible.name: toolTip ?? ""
